@@ -84,17 +84,14 @@ Another important design choice is the default use of **`temperature = 0`** for 
 | `src/validation/` | Schema, completeness, consistency, anomaly, cross-column, and duplicate stages |
 | `src/cleaning/` | Remediation, requests, generation, application, verification, and reporting |
 | `images/` | Architecture diagrams and historical result figures |
-| `main.ipynb` | Existing exploratory/explanatory notebook; retirement is planned after migration and verification |
 
-The app and CLI call shared stage modules, but maintain distinct orchestration paths. The notebook is retained for now and is not the recommended application entry point. Dataframe operations use pandas; Pydantic and Pydantic AI define agent contracts; dateutil/dateparser support date cleaning; Streamlit provides the UI; Logfire provides optional tracing.
+The app and CLI call shared stage modules, but maintain distinct orchestration paths. Dataframe operations use pandas; Pydantic and Pydantic AI define agent contracts; dateutil/dateparser support date cleaning; Streamlit provides the UI; Logfire provides optional tracing.
 
 ## Environment and operation
 
 See the [README setup instructions](../README.md#setup) for Windows, macOS, and Linux. The existing `requirements.txt` remains the installation source for this documentation stage. Dependency splitting, generated locks, and Docker are planned separately; a fresh cross-platform installation has not been certified by this migration.
 
-The application reads CSVs through `pandas.read_csv`. The CLI accepts an explicit CSV path, including an absolute path outside the repository; relative paths are resolved from the repository root. Its default is `Data/spesa.csv`. The app lists files under uppercase `Data/` and saves uploads there using their supplied filename. A same-name upload can overwrite an existing file. Dedicated upload storage is planned, not implemented.
-
-Git currently tracks sample files under lowercase `data/`. On a case-sensitive filesystem, use the actual path for the CLI, or create uppercase `Data/` and place your chosen CSV there for the app. The future path and tracking cleanup will remove this discrepancy; the current README uses explicit user-supplied CSV paths.
+The application reads CSVs through `pandas.read_csv`. The CLI accepts an explicit CSV path, including an absolute path outside the repository; relative paths are resolved from the repository root. Its default is `data/spesa.csv`. The app lists files under `data/` and saves uploads there using their supplied filename. A same-name upload can overwrite an existing file. Dedicated upload storage is planned, not implemented.
 
 Validation artifacts are written to `<dataset-directory>/.validation_cache/`. Cleaning artifacts live under `<dataset-directory>/.cleaning_cache/<dataset-stem>/`, including generated cleaners, the cleaned CSV, manifests, and reports. These caches and the local `.env` are ignored by Git. Avoid reusing artifacts after replacing an input file unless you have verified they correspond to that input.
 

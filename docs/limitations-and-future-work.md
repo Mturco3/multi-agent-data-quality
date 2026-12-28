@@ -27,8 +27,8 @@ From a broader engineering perspective, future implementations could also expand
 - Generated cleaners execute locally with Python `exec`; behavioral validation does not provide process isolation.
 - Bounded model prompts still contain sampled data, and optional traces can contain that evidence.
 - The app and CLI use different orchestration paths. The app currently calls validation bundling after individual stages, causing anomaly, cross-column, and duplicate checks to run again.
-- Current dataset path casing and upload storage need cleanup; see [environment and operation](architecture.md#environment-and-operation).
-- Dependency auditing, locks, cross-platform verification, notebook retirement, and Docker support are planned maintenance work, not completed features.
+- Upload storage needs cleanup; see [environment and operation](architecture.md#environment-and-operation).
+- Dependency auditing, locks, cross-platform verification, and Docker support are planned maintenance work, not completed features.
 - A hosted presentation viewer is deferred; the [PDF presentation](../ReplyProject.pdf) stays in the repository.
 
 ---
