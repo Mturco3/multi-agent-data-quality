@@ -26,6 +26,8 @@ from src.tools import (SchemaDuplicateGroup,
     run_agent_with_backoff,
 )
 
+from ._summary import summarize_validation_report
+
 def _pattern_is_ambiguous(pattern: str | None) -> bool:
     """Return True if the pattern contains common ambiguous tokens suggesting it's not specific enough."""
     if not pattern:
@@ -363,9 +365,10 @@ def run_schema_validation(path: Path, reuse_cache: bool = False) -> SchemaHandof
 
     # Run the schema summary agent to generate a concise summary of the schema analysis, which will be included in the handoff for downstream use.
     prompt = f"Summarize the provided schema analysis for dataset {path.stem}. Do not infer new findings."                                                                                                                                                  
-    result = run_agent_with_backoff(schema_summary_agent, [prompt, attach_profile_text(handoff)])
+    fallback_summary = f"Analyzed {len(columns)} columns and found {len(issues)} schema issues."
+    summary = summarize_validation_report(schema_summary_agent, prompt, handoff, fallback_summary)
     
     # Update the handoff with the generated summary and save it to disk for downstream stages to consume.
-    handoff = handoff.model_copy(update={"summary": result.output.summary})
+    handoff = handoff.model_copy(update={"summary": summary})
     save_schema_handoff(path, handoff)
     return handoff

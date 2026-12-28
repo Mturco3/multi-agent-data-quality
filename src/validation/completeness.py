@@ -11,8 +11,9 @@ import sys
 from pathlib import Path
 from src.core.agents import completeness_analysis_agent
 from src.core.cache import load_completeness, save_completeness
-from src.core.models import CompletenessAnalysisReport
+from src.core.models import CompletenessAnalysisReport, CompletenessColumnFinding
 from src.tools import attach_profile_text, build_completeness_profile, load_dataset_frame, run_agent_with_backoff
+from src.tools.common_tools import PromptRefusedError
 
 
 
@@ -44,6 +45,31 @@ def _backfill_missing_like_examples(report: CompletenessAnalysisReport, profile)
     return report.model_copy(update={"per_column": updated_findings})
 
 
+def _report_from_profile(profile) -> CompletenessAnalysisReport:
+    """Build the completeness report from the local profile when the agent is not available."""
+    incomplete = [column for column in profile.columns if column.missing_like_count > 0]
+    findings = [
+        CompletenessColumnFinding(
+            column_name=column.column_name,
+            completeness_pct=column.completeness_pct,
+            missing_like_count=column.missing_like_count,
+            missing_like_examples=column.placeholder_examples,
+            recommended_action="Review the missing values."
+        )
+        for column in incomplete
+    ]
+    return CompletenessAnalysisReport(
+        dataset_name=profile.dataset_name,
+        total_rows=profile.total_rows,
+        total_columns=profile.total_columns,
+        overall_completeness_pct=profile.overall_completeness_pct,
+        columns_with_missing_values=[column.column_name for column in incomplete],
+        placeholder_values_detected=profile.placeholder_values_detected,
+        per_column=findings,
+        summary=f"{len(incomplete)} of {profile.total_columns} columns have missing values. Computed locally because the model refused the prompt."
+    )
+
+
 def run_completeness_analysis(path: Path, reuse_cache: bool = False) -> CompletenessAnalysisReport:
     """Build a completeness profile for the dataset and return the agent's structured analysis.
 
@@ -65,9 +91,12 @@ def run_completeness_analysis(path: Path, reuse_cache: bool = False) -> Complete
         attach_profile_text(profile),
     ]
     print(f"[orchestrator][completeness] dataset='{path.stem}'", file=sys.stderr, flush=True)
-    result = run_agent_with_backoff(completeness_analysis_agent, prompt)
+    try:
+        analysis = run_agent_with_backoff(completeness_analysis_agent, prompt).output
+    except PromptRefusedError:
+        analysis = _report_from_profile(profile)
     # Keep the agent's narrative analysis, but make sure downstream cleaning has
     # concrete per-column placeholder examples even when the model omitted them.
-    report = _backfill_missing_like_examples(result.output, profile)
+    report = _backfill_missing_like_examples(analysis, profile)
     save_completeness(path, report)
     return report

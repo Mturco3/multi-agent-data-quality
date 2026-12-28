@@ -26,6 +26,7 @@ from src.core.models import (
     FormatConsistencyFinding,
     SchemaColumnEntry,
 )
+from src.tools.common_tools import PromptRefusedError
 from src.tools import (
     PLACEHOLDER_TOKENS,
     FormatOutlierExample,
@@ -534,27 +535,30 @@ async def _run_column_format_checks_async(
     dataset_name: str,
     schema_map: dict[str, SchemaColumnEntry],
     max_workers: int,
-) -> list[ColumnConsistencyReport]:
-    """Run format checks for all columns concurrently, bounded by the semaphore to limit parallelism."""
+) -> list[ColumnConsistencyReport | None]:
+    """Run format checks concurrently, bounded by the semaphore; a refused check returns None."""
     # Cap concurrent agent calls so wide tables don't fire dozens of LLM requests at once
     semaphore = asyncio.Semaphore(max_workers)
 
-    async def _run_one(index: int, column_name: str) -> tuple[int, ColumnConsistencyReport]:
+    async def _run_one(index: int, column_name: str) -> tuple[int, ColumnConsistencyReport | None]:
         # Acquire a slot before running; queued tasks wait here without consuming an LLM connection
         async with semaphore:
-            report = await run_column_format_check_async(
-                df,
-                column_name,
-                dataset_name,
-                "original validation",
-                schema_entry=schema_map.get(column_name),
-            )
+            try:
+                report = await run_column_format_check_async(
+                    df,
+                    column_name,
+                    dataset_name,
+                    "original validation",
+                    schema_entry=schema_map.get(column_name),
+                )
+            except PromptRefusedError:
+                report = None
             # Carry the index back so as_completed results can be reordered later
             return index, report
 
     # Schedule one task per column; the semaphore inside _run_one throttles real concurrency
     tasks = [asyncio.create_task(_run_one(index, column_name)) for index, column_name in enumerate(column_names)]
-    reports_by_index: dict[int, ColumnConsistencyReport] = {}
+    reports_by_index: dict[int, ColumnConsistencyReport | None] = {}
     # as_completed yields fastest-first, not submission order — store by index so we can sort later
     for task in asyncio.as_completed(tasks):
         index, report = await task
@@ -594,7 +598,11 @@ def run_format_consistency_validation(
         for column_name in column_names:
             schema_entry = schema_map.get(column_name)
             # Compute the report for this column and append it to the list of reports
-            reports.append(run_column_format_check(df, column_name, path.stem, "original validation", schema_entry=schema_entry))
+            try:
+                report = run_column_format_check(df, column_name, path.stem, "original validation", schema_entry=schema_entry)
+            except PromptRefusedError:
+                report = None
+            reports.append(report)
     else:
         # Cap the worker count so we never spawn more tasks than there are columns
         worker_count = min(max_workers, len(column_names))
@@ -607,8 +615,9 @@ def run_format_consistency_validation(
         reports = asyncio.run(_run_column_format_checks_async(df, column_names, path.stem, schema_map, worker_count))
 
     # Collect only the columns that actually have a finding
+    unchecked_columns = [name for name, result in zip(column_names, reports, strict=True) if result is None]
     for result in reports:
-        if result.finding is not None:
+        if result is not None and result.finding is not None:
             format_findings.append(result.finding)
 
     # Build the final consistency report with a summary of the findings
@@ -616,8 +625,9 @@ def run_format_consistency_validation(
         dataset_name=path.stem,
         total_rows=len(df),
         format_consistency_findings=format_findings,
+        unchecked_columns=unchecked_columns,
         summary=(
-            f"Analyzed all {len(df.columns)} columns individually for format consistency and "
+            f"Analyzed {len(df.columns) - len(unchecked_columns)} of {len(df.columns)} columns individually for format consistency and "
             f"detected {len(format_findings)} format issues."
         ),
     )

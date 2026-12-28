@@ -514,6 +514,7 @@ def run_cleaner_application_with_plan(
         #Look up the execution report for the target column
         report = execution_by_column.get(str(action.target.get("column_name", "")))
         if report is None:
+            unresolved_risks.append(f"{action.target.get('column_name')}: no cleaner could be generated. Format issues are still there.")
             action.status = "failed"
         elif report.execution_ok:
             action.status = "applied"

@@ -468,6 +468,26 @@ def build_terminal_event_stream_handler(agent_name: str):
     return _handler
 
 
+class PromptRefusedError(ValueError):
+    """The model provider refused a prompt, also after a second try."""
+
+
+def is_prompt_refusal(error: ModelHTTPError) -> bool:
+    """Return True when the provider's content filter rejected the prompt."""
+    return error.status_code == 400 and isinstance(error.body, dict) and error.body.get("code") == "invalid_prompt"
+
+
+def check_prompt_refusal(agent: Agent, error: ModelHTTPError, already_refused: bool) -> bool:
+    """Return True when a refused prompt deserves a second try; raise when it was refused twice."""
+    if not is_prompt_refusal(error):
+        return False
+    agent_name = getattr(agent, "name", None) or "agent"
+    if already_refused:
+        raise PromptRefusedError(f"The model provider refused the prompt of {agent_name!r} twice.") from error
+    print(f"[{agent_name}] prompt refused by the provider, trying once more", file=sys.stderr, flush=True)
+    return True
+
+
 def run_agent_with_backoff(
     agent: Agent,
     prompt: str | list[object],
@@ -476,6 +496,7 @@ def run_agent_with_backoff(
     model_settings: dict | None = None,
 ):
     """Run one agent synchronously with retries for rate limits and connection issues."""
+    refused = False
     for attempt in range(max_attempts):
         try:
             event_stream_handler = None
@@ -491,6 +512,9 @@ def run_agent_with_backoff(
                 run_kwargs["model_settings"] = model_settings
             return agent.run_sync(prompt, **run_kwargs)
         except ModelHTTPError as error:
+            if check_prompt_refusal(agent, error, refused):
+                refused = True
+                continue
             # Retry only HTTP 429 rate limits; other HTTP failures should surface immediately.
             if error.status_code != 429 or attempt == max_attempts - 1:
                 raise
@@ -529,6 +553,7 @@ async def run_agent_with_backoff_async(
     model_settings: dict | None = None,
 ):
     """Async variant of ``run_agent_with_backoff`` with identical retry policy."""
+    refused = False
     for attempt in range(max_attempts):
         try:
             event_stream_handler = None
@@ -544,6 +569,9 @@ async def run_agent_with_backoff_async(
                 run_kwargs["model_settings"] = model_settings
             return await agent.run(prompt, **run_kwargs)
         except ModelHTTPError as error:
+            if check_prompt_refusal(agent, error, refused):
+                refused = True
+                continue
             if error.status_code != 429 or attempt == max_attempts - 1:
                 raise
             body_message = ""

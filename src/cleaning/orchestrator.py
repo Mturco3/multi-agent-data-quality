@@ -11,6 +11,7 @@ Public entry point: ``run_cleaning``. The private helpers are consumed by
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 from src.core.cache import load_schema_handoff, load_validation_results, save_validation_results
@@ -23,6 +24,7 @@ from src.core.models import (
 )
 from src.validation import build_validation_results
 from src.tools import build_column_format_facts, load_dataset_frame
+from src.tools.common_tools import PromptRefusedError
 
 from .application import run_cleaner_application_with_plan
 from .generation import run_cleaner_generation
@@ -202,8 +204,11 @@ def run_cleaning(
     )
     # Save the final JSON report and the human-readable narrative report
     save_final_report(path, final_report)
-    narrative = _generate_narrative_report_chunked(final_report, max_workers=narrative_workers)
-    save_narrative_report(path, narrative)
+    try:
+        narrative = _generate_narrative_report_chunked(final_report, max_workers=narrative_workers)
+        save_narrative_report(path, narrative)
+    except PromptRefusedError as error:
+        print(f"[report] narrative skipped, the structured report is complete: {error}", file=sys.stderr)
 
     # Return a single result object containing the outputs of every major pipeline stage
     return CleaningPipelineResult(

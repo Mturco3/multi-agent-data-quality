@@ -174,6 +174,7 @@ class ConsistencyValidationReport(BaseModel):
     dataset_name: str
     total_rows: int = Field(ge=0)
     format_consistency_findings: list[FormatConsistencyFinding] = Field(default_factory=list)
+    unchecked_columns: list[str] = Field(default_factory=list)
     summary: str
 
 
@@ -197,6 +198,7 @@ class ConsistencyVerificationReport(BaseModel):
     original_finding_count: int = Field(ge=0)
     remaining_finding_count: int = Field(ge=0)
     diffs: list[FindingDiff] = Field(default_factory=list)
+    unchecked_columns: list[str] = Field(default_factory=list)
     summary: str
 
 

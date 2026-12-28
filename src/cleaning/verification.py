@@ -171,6 +171,10 @@ def run_verify(path: Path, on_event=None, max_workers: int = 1) -> ConsistencyVe
     }
     #if a column became numeric after cleaning, do not include its format-consistency finding here.
 
+    # A column whose check was refused is not known to be clean
+    unchecked_names = [reverse_rename.get(name, name) for name in after.unchecked_columns]
+    unchecked_columns = [name for name in unchecked_names if name not in numeric_original_names]
+
     # Build one diff entry per original finding to show whether cleaning resolved or changed it
     #Start an empty list to store the comparison results
     diffs: list[FindingDiff] = []
@@ -178,11 +182,13 @@ def run_verify(path: Path, on_event=None, max_workers: int = 1) -> ConsistencyVe
         after_finding = after_map.get(column_name)
         before_rows = before_finding.inconsistent_rows
         after_rows = after_finding.inconsistent_rows if after_finding else 0
+        if column_name in unchecked_columns:
+            after_rows = before_rows
         # Compute the percentage reduction in inconsistent rows for this column
         reduction_pct = round((before_rows - after_rows) / before_rows * 100, 1) if before_rows > 0 else 0.0
 
         # Classify the outcome by comparing the number of inconsistent rows before and after cleaning
-        if after_finding is None or after_rows == 0:
+        if after_rows == 0:
             status = "resolved"
         elif after_rows < before_rows:
             status = "improved"
@@ -237,5 +243,6 @@ def run_verify(path: Path, on_event=None, max_workers: int = 1) -> ConsistencyVe
         original_finding_count=len(original_map),
         remaining_finding_count=len(after_map),
         diffs=diffs, #Store the full list of per-column diff results
-        summary=_diff_summary(diffs), 
+        unchecked_columns=unchecked_columns,
+        summary=_diff_summary(diffs),
     )

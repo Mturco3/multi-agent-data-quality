@@ -83,7 +83,7 @@ Another important design choice is the default use of **`temperature = 0`** for 
 | `src/tools/` | Deterministic profiling and data-quality checks |
 | `src/validation/` | Schema, completeness, consistency, anomaly, cross-column, and duplicate stages |
 | `src/cleaning/` | Remediation, requests, generation, application, verification, and reporting |
-| `tests/` | Offline tests for value preservation in the apply stage |
+| `tests/` | Offline tests for value preservation and refused prompts |
 | `images/` | Architecture diagrams and historical result figures |
 
 The app and CLI call shared stage modules, but maintain distinct orchestration paths. Dataframe operations use pandas; Pydantic and Pydantic AI define agent contracts; dateutil/dateparser support date cleaning; Streamlit provides the UI; Logfire provides optional tracing.

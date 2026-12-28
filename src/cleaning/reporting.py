@@ -142,6 +142,14 @@ def build_final_report(
     )
     completeness_details = list(validation_results.completeness_analysis.per_column)
 
+    # Report the columns that the model refused to check
+    unresolved_risks = list(cleaning_report.unresolved_risks)
+    for column_name in validation_results.consistency_validation.unchecked_columns:
+        unresolved_risks.append(f"{column_name}: format not checked because the model refused the prompt.")
+    if verification_report is not None:
+        for column_name in verification_report.unchecked_columns:
+            unresolved_risks.append(f"{column_name}: not checked again after cleaning because the model refused the prompt.")
+
     # Assemble the final structured report model.
     return FinalPipelineReport(
         dataset_name=validation_results.schema_validation.dataset_name,
@@ -162,7 +170,7 @@ def build_final_report(
         anomaly_findings=anomaly_findings,
         cross_column_findings=cross_column_findings,
         duplicate_groups=duplicate_groups,
-        unresolved_risks=cleaning_report.unresolved_risks,
+        unresolved_risks=unresolved_risks,
         summary=summary,
     )
 

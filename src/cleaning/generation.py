@@ -973,12 +973,8 @@ def _run_cleaner_generation_locked(
         raise ValueError(f"Cleaner generation failed for requested column {requested_column_name!r}: {failed_columns[0]}")
     # If everything failed and no artifact was created, raise a combined failure summary
     if failed_columns and not artifacts:
-        joined_failures = "\n".join(f"- {failure}" for failure in failed_columns)
-        raise ValueError(
-            "Cleaner generation failed for every format-consistency finding; "
-            "the previous cleaner manifest was left unchanged.\n"
-            f"{joined_failures}"
-        )
+        # An empty manifest lets the run finish and prevents old cleaners from being reused
+        print("[generate] no cleaner could be generated; the affected columns keep their values.", file=sys.stderr)
 
     # Save the manifest describing all generated cleaner artifacts
     save_cleaner_manifest(path, artifacts)

@@ -125,3 +125,13 @@ def test_duplicate_column_is_dropped_only_when_nothing_is_lost(tmp_path, second,
     assert cleaned.columns.tolist() == expected_columns
     assert statuses == [expected_status]
     assert bool(report.unresolved_risks) == (expected_status != "applied")
+
+
+def test_column_without_cleaner_keeps_its_values_and_is_reported(tmp_path):
+    """When no cleaner exists for a planned column, the action fails with a warning."""
+    frame = pd.DataFrame({"measure": ["1", "2 unità"]})
+    action = build_action("generate_cleaner", {"column_name": "measure", "expected_pattern": "integer"})
+    cleaned, report, statuses = apply_plan(tmp_path, frame, {"measure": "Int64"}, [action])
+    assert cleaned["measure"].tolist() == ["1", "2 unità"]
+    assert statuses == ["failed"]
+    assert any("no cleaner could be generated" in risk for risk in report.unresolved_risks)

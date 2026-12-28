@@ -105,6 +105,8 @@ Once the **remediation plan** and the **accepted cleaners** are available, the *
 
 The application stage **never blanks a real value silently**. If a cleaner returns nothing for a real value, the original value is kept. If a dtype cast cannot read a value, the column keeps its previous type and content. A duplicate column is dropped only when the kept column has a value wherever the dropped one does. Each case is listed in `unresolved_risks` and shown in the Action Ledger of the app.
 
+The model provider can **refuse a prompt**, even a harmless one. A refused prompt is sent once more. If it is refused again, only that column is affected: it keeps its values and is listed as not cleaned or not checked, and the run continues. Only the first step, dtype inference, is essential and stops the run.
+
 ![Cleaning half pipeline: action router, generation path, application ordering, and verification](../images/flow_diagrams/09_cleaning_half_pipeline.gv.png)
 
 **Application alone**, however, is not treated as success. After the cleaned CSV is produced, the **verification stage** in `src/cleaning/verification.py` re-runs consistency analysis and compares the new findings against the original ones. The result is a **structured assessment** of whether each targeted issue was resolved, improved, left unchanged, or regressed.
