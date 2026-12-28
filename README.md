@@ -112,4 +112,4 @@ See [available stages and configuration](docs/architecture.md#environment-and-op
 | What remains to improve | [Limitations and future work](docs/limitations-and-future-work.md) |
 | The project presentation | [Presentation PDF](ReplyProject.pdf) |
 
-The [documentation index](docs/README.md) brings these pages together. Documentation is maintained in `docs/`; GitHub Wiki synchronization is planned.
+The [documentation index](docs/README.md) brings these pages together.
