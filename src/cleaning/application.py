@@ -3,6 +3,7 @@
 Executes the remediation plan in order: generated column cleaners,
 placeholder-to-null replacements, exact duplicate column drops, schema-driven
 renames, dtype casts, string lowercasing, and exact duplicate row drops.
+A real value that a step cannot convert is kept and reported, never blanked.
 Emits a ``CleaningReport`` with one ``ColumnCleanerExecutionReport`` per
 applied cleaner.
 """
@@ -25,9 +26,12 @@ from src.core.models import (
     RemediationPlan,
 )
 from src.tools import gzip_text_to_base64, load_dataset_frame
+from src.tools.common_tools import describe_values, real_value_mask
 
 from .paths import cleaned_dataset_path, cleaning_cache_dir, load_cleaner_manifest, save_cleaner_manifest
 from .runtime import apply_cleaner_to_series
+
+CASTABLE_DTYPES = ("datetime64[ns]", "Int64", "Float64", "boolean", "string")
 
 
 def _apply_column_renames(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict[str, str]]:
@@ -140,16 +144,32 @@ def _coerce_boolean(value: object) -> object:
     return pd.NA
 #It helps convert text-like boolean values into proper boolean data
 
-def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict[str, str]]: 
-    #it returns the updated dataframe and a dictionary describing the cast result for each column
-    '''Casts dataframe columns to the schema-inferred pandas dtypes and reports the result per column.'''
+def _convert_series(series: pd.Series, target: str) -> pd.Series:
+    '''Converts one column to the target dtype; values it cannot read become missing in the result.'''
+    if target == "datetime64[ns]":
+        return pd.to_datetime(series, errors="coerce")
+    if target == "boolean":
+        return series.map(_coerce_boolean).astype("boolean")
+    if target == "string":
+        return series.astype("string")
+    numeric = pd.to_numeric(series, errors="coerce")
+    non_null = numeric.dropna()
+    # Whole numbers are stored as integers even when the schema says Float64
+    if target == "Float64" and (non_null.empty or (non_null != non_null.round()).any()):
+        return numeric.astype("Float64")
+    return numeric.astype("Int64")
+
+
+def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict[str, str], list[str]]:
+    #it returns the updated dataframe, the cast result for each column and the risks to report
+    '''Casts columns to the schema-inferred dtypes, leaving a column unchanged when a real value would be lost.'''
     try:
         # Load schema metadata that contains the target pandas dtype for each column
         handoff = load_schema_handoff(path)
     except FileNotFoundError:
         # If schema information is unavailable, dtype casting cannot be performed safely, print a skip message
         print("  schema cache not found - skipping dtype casts.", file=sys.stderr)
-        return df, {}
+        return df, {}, []
 
     # Rebuild the rename map so schema entries can be matched to the current dataframe column names
     rename_map = {
@@ -169,63 +189,44 @@ def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict
             #Save the schema entry under the current dataframe column name
             schema_by_current[current_name] = column
 
-    # Track successful and failed casts and keep a per-column status dictionary
-   #Start counters for successful and failed casts
-    cast_ok, cast_fail = 0, 0
+    # Track successful and skipped casts and keep a per-column status dictionary
+    cast_ok, cast_skipped = 0, 0
+    unresolved_risks: list[str] = []
     #Create a dictionary to store the cast status per column
     cast_results: dict[str, str] = {}
     #Loop through the dataframe columns that have schema information
     for column_name, schema_column in schema_by_current.items():
         target = schema_column.pandas_dtype
+        if target not in CASTABLE_DTYPES:
+            # Skip dtypes that are not handled in this application step
+            cast_results[column_name] = "not_needed"
+            continue
+        original = df[column_name]
         try:
-            if target == "datetime64[ns]":
-                # Convert values to datetime; invalid values become missing
-                df[column_name] = pd.to_datetime(df[column_name], errors="coerce")
-            elif target == "Int64":
-                # Convert values to nullable integer dtype through numeric parsing
-                df[column_name] = pd.to_numeric(df[column_name], errors="coerce").astype("Int64")
-            elif target == "Float64":
-                # Parse numeric values first, then check whether they are actually all whole numbers
-                numeric = pd.to_numeric(df[column_name], errors="coerce")
-                non_null = numeric.dropna()
-                #Check whether all non-missing values are whole numbers
-                if not non_null.empty and (non_null == non_null.round()).all():
-                    # If every valid value is integer-like, upgrade to Int64 for cleaner typing
-                    df[column_name] = numeric.astype("Int64")
-                    #Log that auto-upgrade
-                    print(f"  '{column_name}' -> Int64 (auto-upgraded from Float64)", file=sys.stderr)
-                else:
-                    # Otherwise keep the intended Float64 target
-                    df[column_name] = numeric.astype("Float64")
-                    print(f"  '{column_name}' -> Float64", file=sys.stderr)
-                cast_ok += 1
-                #Mark this cast as applied
-                cast_results[column_name] = "applied"
-                #Skip the rest of the loop body because this branch already finished its work
-                continue
-            elif target == "boolean":
-                # Normalize values through the boolean coercion helper and use pandas nullable boolean type
-                df[column_name] = df[column_name].map(_coerce_boolean).astype("boolean")
-            elif target == "string":
-                # Keep missing values as pd.NA and cast the rest to pandas string dtype
-                df[column_name] = df[column_name].where(df[column_name].notna(), pd.NA).astype("string")
-            else:
-                # Skip dtypes that are not handled in this application step
-                cast_results[column_name] = "not_needed"
-                continue
-            #Log the successful cast for the handled dtypes other than Float64 special case
-            print(f"  '{column_name}' -> {target}", file=sys.stderr)
-            cast_ok += 1
-            cast_results[column_name] = "applied"
-        except Exception as error:
+            converted = _convert_series(original, target)
+        except (TypeError, ValueError, OverflowError) as error:
             # Record the failure but keep the overall cleaning process running
             print(f"  '{column_name}' cast to {target} SKIPPED: {error}", file=sys.stderr)
-            cast_fail += 1
+            unresolved_risks.append(f"{column_name}: not cast to {target}: {error}. Column kept unchanged.")
+            cast_skipped += 1
             cast_results[column_name] = "failed"
+            continue
+        # A cast must not turn a real value into a missing one
+        unreadable = original[real_value_mask(original) & converted.isna()]
+        if not unreadable.empty:
+            print(f"  '{column_name}' cast to {target} SKIPPED: {len(unreadable)} unreadable values", file=sys.stderr)
+            unresolved_risks.append(f"{column_name}: not cast to {target} because it cannot read {describe_values(unreadable)}. Column kept unchanged for review.")
+            cast_skipped += 1
+            cast_results[column_name] = "proposed_not_applied"
+            continue
+        df[column_name] = converted
+        print(f"  '{column_name}' -> {converted.dtype}", file=sys.stderr)
+        cast_ok += 1
+        cast_results[column_name] = "applied"
     #Print a summary of cast success/failure counts
-    print(f"  {cast_ok} columns cast successfully, {cast_fail} skipped.", file=sys.stderr)
-    #Return the updated dataframe and cast results
-    return df, cast_results
+    print(f"  {cast_ok} columns cast successfully, {cast_skipped} skipped.", file=sys.stderr)
+    #Return the updated dataframe, cast results and risks
+    return df, cast_results, unresolved_risks
 
 
 def _apply_string_lowercasing(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, int, dict[str, int]]:
@@ -338,6 +339,15 @@ def _apply_exact_duplicate_column_drops(
             action.status = "failed"
             unresolved_risks.append(
                 f"Could not drop duplicate column {drop_column!r} because keep column {keep_column!r} is missing."
+            )
+            continue
+
+        # Keep both columns when the duplicate fills gaps in the kept one
+        only_in_dropped = df.loc[real_value_mask(df[drop_column]) & ~real_value_mask(df[keep_column]), drop_column]
+        if not only_in_dropped.empty:
+            action.status = "proposed_not_applied"
+            unresolved_risks.append(
+                f"{drop_column}: not dropped as a duplicate of {keep_column!r} because only it holds {describe_values(only_in_dropped)}."
             )
             continue
 
@@ -480,8 +490,8 @@ def run_cleaner_application_with_plan(
             # Keep the original column unchanged and store the reported risks
             print(f"  '{artifact.column_name}' FAILED - {'; '.join(report.unresolved_risks)}", file=sys.stderr)
             _emit(f"  [{idx}/{len(artifacts)}] ✗ '{artifact.column_name}' failed")
-            #Add all cleaner failure risks to the global unresolved risks list
-            unresolved_risks.extend(f"{artifact.column_name}: {risk}" for risk in report.unresolved_risks)
+        #Add the risks of failed cleaners and the values that were kept for review
+        unresolved_risks.extend(f"{artifact.column_name}: {risk}" for risk in report.unresolved_risks)
 
         # Create a new artifact that records the execution results of this cleaner, including changed row count and summary
         applied_artifacts.append(
@@ -575,7 +585,8 @@ def run_cleaner_application_with_plan(
     print("\n[apply] step 5 - dtype casting (from schema cache)", file=sys.stderr)
     _emit("step 5 — casting dtypes")
     # Cast columns into their target dtypes using schema metadata
-    df, cast_results = _apply_dtype_casts(df, path)
+    df, cast_results, cast_risks = _apply_dtype_casts(df, path)
+    unresolved_risks.extend(cast_risks)
     #Count how many casts were actually applied
     _applied_casts = sum(1 for s in cast_results.values() if s == "applied")
     if _applied_casts: #if at least one was applied, send update
@@ -587,7 +598,7 @@ def run_cleaner_application_with_plan(
         #Look up the cast result, defaulting to not needed if the column was not in the dataframe or had no schema info
         status = cast_results.get(column_name, "not_needed")
         #Set the action status accordingly
-        action.status = status if status in {"applied", "failed"} else "not_needed"
+        action.status = status
 
     #Start step 6 logging
     print("\n[apply] step 6 - lowercase string columns", file=sys.stderr)

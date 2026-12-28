@@ -102,6 +102,18 @@ See [available stages and configuration](docs/architecture.md#environment-and-op
 
 </details>
 
+<details>
+<summary>Run the tests</summary>
+
+The tests run offline and need no API key:
+
+```bash
+python -m pip install pytest
+python -m pytest tests
+```
+
+</details>
+
 ## Explore the project
 
 | To learn about… | Start here |

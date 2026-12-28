@@ -1905,6 +1905,11 @@ def _render_structured_report_fallback(final_report: FinalPipelineReport, narrat
 
 
 def _render_action_ledger(final_report: FinalPipelineReport) -> None:
+    """Show warnings that need a person first, then every action grouped by outcome."""
+    if final_report.unresolved_risks:
+        st.warning(f"{len(final_report.unresolved_risks)} warning(s) to review: the pipeline kept these values instead of guessing.")
+        st.dataframe(pd.DataFrame({"Warning": final_report.unresolved_risks}), width="stretch", hide_index=True)
+
     buckets = [
         ("Applied automatically", "success", final_report.applied_actions),
         ("Failed", "accent", final_report.failed_actions),

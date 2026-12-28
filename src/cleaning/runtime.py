@@ -3,7 +3,8 @@
 ``load_cleaner_callable`` ``exec``s the generated Python code in a locked-down
 namespace (``re``, ``datetime``, optional ``dateutil`` / ``dateparser``) and
 returns the callable. ``apply_cleaner_to_series`` iterates a column, collects
-sample updates, and returns a per-column execution report.
+sample updates, and returns a per-column execution report. A real value that a
+cleaner would blank is kept and reported instead.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 import pandas as pd
 
 from src.core.models import CellUpdate, ColumnCleanerExecutionReport, ColumnCleanerProgram
+from src.tools.common_tools import describe_values, real_value_mask
 
 
 def normalize_scalar(value: Any) -> str | None:
@@ -95,6 +97,9 @@ def apply_cleaner_to_series(
     sample_updates: list[CellUpdate] = []
     #Start a counter for how many rows changed
     changed_rows = 0
+    # Real values must survive cleaning, so remember where they are
+    has_real_value = real_value_mask(series)
+    kept_rows: list[Any] = []
 
     #Now start the main per-row execution block
     try:
@@ -105,6 +110,10 @@ def apply_cleaner_to_series(
             # Normalize the original value into either None or a string
             norm_original = normalize_scalar(original_value)
             norm_cleaned = normalize_scalar(cleaned_value)
+            if norm_cleaned is None and has_real_value.at[row_index]:
+                # Keep a real value that the cleaner could not convert
+                norm_cleaned = norm_original
+                kept_rows.append(row_index)
             if norm_original != norm_cleaned:
                 # Count every row whose normalized value changed
                 changed_rows += 1
@@ -132,6 +141,10 @@ def apply_cleaner_to_series(
             summary="Cleaner failed during full column execution.",
         )
 
+    unresolved_risks: list[str] = []
+    if kept_rows:
+        unresolved_risks.append(f"The cleaner could not convert {describe_values(series.loc[kept_rows])}. Kept unchanged for review.")
+
     # If the full loop succeeds, return the cleaned series and a successful execution report
     return cleaned, ColumnCleanerExecutionReport(
         column_name=program.column_name,
@@ -139,7 +152,7 @@ def apply_cleaner_to_series(
         execution_ok=True,
         changed_rows=changed_rows,
         sample_updates=sample_updates,
-        unresolved_risks=[],
+        unresolved_risks=unresolved_risks,
         summary=(
             f"Applied successfully: {changed_rows} rows changed."
             if changed_rows > 0

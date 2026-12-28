@@ -49,6 +49,18 @@ PLACEHOLDER_TOKENS = ("", "na", "n/a", "null", "none", "-", "--", "unknown", "n.
 
 
 # Shared Attachment And I/O Helpers
+def real_value_mask(series: pd.Series) -> pd.Series:
+    """Return True where a series holds a real value, not a null or a placeholder token."""
+    rendered = series.astype("string").str.strip().str.lower()
+    return rendered.notna() & ~rendered.isin(PLACEHOLDER_TOKENS)
+
+
+def describe_values(values: pd.Series, limit: int = 5) -> str:
+    """Render the number of values and a few distinct examples for a report message."""
+    examples = [str(value) for value in values.drop_duplicates().head(limit)]
+    return f"{len(values)} value(s), for example {examples}"
+
+
 def attach_text_document(text: str) -> BinaryContent:
     """Wrap plain text as a BinaryContent document for pydantic-ai prompts."""
     return BinaryContent(data=text.encode("utf-8"), media_type="text/plain")

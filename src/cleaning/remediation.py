@@ -62,14 +62,14 @@ def _planned_rename_map(columns: list[SchemaColumnEntry]) -> dict[str, str]:
 
 
 def _column_keep_sort_key(column: SchemaColumnEntry) -> tuple[int, int, int, str]:
-    '''Determines the sort key for deciding which column to keep when dropping exact duplicates, based on naming validity, non-null coverage, and canonical naming preference'''
+    '''Determines the sort key for deciding which column to keep when dropping exact duplicates, based on non-null coverage, naming validity, and canonical naming preference'''
     #gets the column's canonical target name
     target_name = _target_canonical_name(column)
-    #returns a tuple used for sorting: prefer naming-valid columns, prefer more non-null rows, prefer columns whose canonical name matches the normalized target name, 
+    #returns a tuple used for sorting: prefer more non-null rows, prefer naming-valid columns, prefer columns whose canonical name matches the normalized target name, 
     # and then fall back to alphabetical column name.
     return (
-        0 if column.naming_valid else 1,
         -column.non_null_rows,
+        0 if column.naming_valid else 1,
         0 if normalized_schema_name(target_name) == target_name else 1,
         column.name,
     )
@@ -221,8 +221,8 @@ def build_remediation_plan(validation_results: OrchestrationStepResult) -> Remed
                         auto_apply=True,
                         status="planned",
                         reason=(
-                            f"Drop exact duplicate column {drop_name!r} and keep {keep_name!r} based on naming validity, "
-                            "non-null coverage, and canonical naming preference."
+                            f"Drop exact duplicate column {drop_name!r} and keep {keep_name!r} based on non-null coverage, "
+                            "naming validity, and canonical naming preference."
                         ),
                         preview_stats={
                             "affected_rows": finding.affected_rows,

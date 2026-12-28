@@ -103,6 +103,8 @@ The implementation also contains a **stagnation mechanism** for the generator lo
 
 Once the **remediation plan** and the **accepted cleaners** are available, the **application stage executes the actions in a specific order**. **Generated cleaners are applied first** while the original column identities are still intact. Placeholder-to-null actions, exact duplicate-column drops, renames, and dtype casts follow in sequence. This ordering is important because an **early rename or cast could interfere with later steps** that still rely on the original structural assumptions.
 
+The application stage **never blanks a real value silently**. If a cleaner returns nothing for a real value, the original value is kept. If a dtype cast cannot read a value, the column keeps its previous type and content. A duplicate column is dropped only when the kept column has a value wherever the dropped one does. Each case is listed in `unresolved_risks` and shown in the Action Ledger of the app.
+
 ![Cleaning half pipeline: action router, generation path, application ordering, and verification](../images/flow_diagrams/09_cleaning_half_pipeline.gv.png)
 
 **Application alone**, however, is not treated as success. After the cleaned CSV is produced, the **verification stage** in `src/cleaning/verification.py` re-runs consistency analysis and compares the new findings against the original ones. The result is a **structured assessment** of whether each targeted issue was resolved, improved, left unchanged, or regressed.
