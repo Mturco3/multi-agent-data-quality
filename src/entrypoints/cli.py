@@ -39,8 +39,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "dataset",
         nargs="?",
-        default="Data/spesa.csv",
-        help="CSV file to inspect. Defaults to Data/spesa.csv.",
+        default="data/spesa.csv",
+        help="CSV file to inspect. Defaults to data/spesa.csv.",
     )
     parser.add_argument(
         "--stage",

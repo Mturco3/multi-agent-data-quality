@@ -1148,6 +1148,7 @@ def _init_state() -> None:
     defaults = {
         "dataset_path": None,
         "dataset_name": None,
+        "upload_id": None,
         "pipeline_done": False,
         "pipeline_running": False,
         "current_stage": None,
@@ -1328,7 +1329,7 @@ def _stage_log_markup(entries: list[dict[str, object]]) -> str:
 
 
 def _save_uploaded_file(uploaded) -> Path:
-    target_dir = Path(__file__).parent / "Data"
+    target_dir = Path(__file__).parent / "data"
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / uploaded.name
     target.write_bytes(uploaded.getbuffer())
@@ -1336,10 +1337,15 @@ def _save_uploaded_file(uploaded) -> Path:
 
 
 def _list_available_datasets() -> list[Path]:
-    data_dir = Path(__file__).parent / "Data"
+    data_dir = Path(__file__).parent / "data"
     if not data_dir.exists():
         return []
     return sorted(p for p in data_dir.glob("*.csv") if p.is_file())
+
+
+def _dataset_label(path: Path) -> str:
+    """Build the dropdown label of a dataset from its name and size."""
+    return f"{path.name}  ·  {path.stat().st_size // 1024} KB"
 
 
 def _max_parallel_agent_workers(path: Path) -> int:
@@ -1580,8 +1586,11 @@ def view_upload() -> None:
             type=["csv"],
             label_visibility="collapsed",
         )
-        if uploaded is not None:
+        # Streamlit returns the same upload on every rerun, so only a new one resets the results
+        if uploaded is not None and uploaded.file_id != st.session_state.upload_id:
             saved_path = _save_uploaded_file(uploaded)
+            st.session_state.upload_id = uploaded.file_id
+            st.session_state.existing_dataset_select = _dataset_label(saved_path)
             st.session_state.dataset_path = saved_path
             st.session_state.dataset_name = saved_path.stem
             st.session_state.pipeline_done = False
@@ -1594,17 +1603,12 @@ def view_upload() -> None:
         st.markdown('<div class="panel-label">Or select an existing dataset</div>', unsafe_allow_html=True)
         datasets = _list_available_datasets()
         if datasets:
-            options = {f"{p.name}  ·  {p.stat().st_size // 1024} KB": p for p in datasets}
+            options = {_dataset_label(p): p for p in datasets}
             current = st.session_state.get("dataset_path")
-            current_label = next(
-                (lbl for lbl, p in options.items() if p == current),
-                None,
-            )
-            current_index = list(options.keys()).index(current_label) if current_label else None
             choice = st.selectbox(
                 "existing",
                 options=list(options.keys()),
-                index=current_index,
+                index=None,
                 placeholder="Select a dataset…",
                 label_visibility="collapsed",
                 key="existing_dataset_select",
@@ -1619,7 +1623,7 @@ def view_upload() -> None:
                 st.session_state.narrative_error = None
                 st.rerun()
         else:
-            st.caption("No datasets found in the Data/ folder.")
+            st.caption("No datasets found in the data/ folder.")
 
     if st.session_state.dataset_path is not None:
         _dataset_preview_panel(st.session_state.dataset_path)

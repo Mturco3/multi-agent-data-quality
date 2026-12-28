@@ -81,9 +81,7 @@ Open the local URL printed in the terminal, select or upload a CSV, and run the 
 <details>
 <summary>Dataset locations and saved results</summary>
 
-The app lists CSVs in `Data/` and currently saves uploads there using their supplied filenames. Use a distinct filename to avoid overwriting an existing file.
-
-On case-sensitive systems, `Data/` and the tracked `data/` folder are different. Create `Data/` and place your chosen CSV there, or use the uploader.
+The app lists CSVs in `data/` and currently saves uploads there using their supplied filenames. Use a distinct filename to avoid overwriting an existing file.
 
 Validation artifacts are stored beside the input in `.validation_cache/`. Cleaned CSVs, generated cleaners, and reports are stored in `.cleaning_cache/<dataset-name>/`.
 
