@@ -4,10 +4,14 @@ import base64
 import html
 from datetime import datetime
 from pathlib import Path
+from types import TracebackType
+from typing import Self
 
 import pandas as pd
 import streamlit as st
 from dotenv import load_dotenv
+from streamlit.delta_generator import DeltaGenerator
+from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 load_dotenv()
 
@@ -26,7 +30,7 @@ from src.cleaning.reporting import (
 from src.cleaning.verification import run_verify
 from src.cleaning.application import run_cleaner_application_with_plan
 from src.cleaning.generation import run_cleaner_generation
-from src.core.models import FinalPipelineReport
+from src.core.models import FinalPipelineReport, NarrativeReport
 from src.tools import load_dataset_frame
 from src.validation import (
     build_validation_results,
@@ -1146,6 +1150,7 @@ PIPELINE_STAGES = [
 
 
 def _init_state() -> None:
+    """Fill the session state with default values on the first load."""
     defaults = {
         "dataset_path": None,
         "dataset_name": None,
@@ -1166,6 +1171,7 @@ def _init_state() -> None:
 
 
 def _masthead() -> None:
+    """Show the page title with the current date."""
     now = datetime.now().strftime("%d %b %Y | %H:%M").upper()
     st.markdown(
         f"""
@@ -1182,6 +1188,7 @@ def _masthead() -> None:
 
 
 def _reply_corner_logo() -> None:
+    """Show the Reply logo in the corner when the image exists."""
     logo_path = Path(__file__).parent / "images" / "reply_logo.png"
     if not logo_path.exists():
         return
@@ -1197,6 +1204,7 @@ def _reply_corner_logo() -> None:
 
 
 def _section(number: str, title: str, caption: str) -> None:
+    """Show a numbered section heading."""
     st.markdown(
         f"""
         <div class="section-head">
@@ -1209,6 +1217,7 @@ def _section(number: str, title: str, caption: str) -> None:
 
 
 def _stage_strip(current: str | None, completed: set[str]) -> str:
+    """Build the HTML strip with the status of every pipeline stage."""
     html = ['<div class="stages">']
     for num, name, _caption in PIPELINE_STAGES:
         if name in completed:
@@ -1226,6 +1235,7 @@ def _stage_strip(current: str | None, completed: set[str]) -> str:
 
 
 def _metric(label: str, value: str, unit: str = "", variant: str = "") -> str:
+    """Build the HTML of one metric card."""
     variant_cls = f" {variant}" if variant else ""
     unit_html = f'<span class="unit">{unit}</span>' if unit else ""
     return (
@@ -1237,10 +1247,12 @@ def _metric(label: str, value: str, unit: str = "", variant: str = "") -> str:
 
 
 def _metric_grid(metrics: list[str]) -> None:
+    """Show metric cards in a grid."""
     st.markdown(f'<div class="metric-grid">{"".join(metrics)}</div>', unsafe_allow_html=True)
 
 
 def _progress_markup(pct: int, n_done: int, current: str | None) -> str:
+    """Build the HTML of the progress bar."""
     safe_pct = max(0, min(100, pct))
     total = len(PIPELINE_STAGES)
     if current:
@@ -1272,6 +1284,7 @@ _STAGE_NUMBER_BY_NAME = {name: num for num, name, _caption in PIPELINE_STAGES}
 
 
 def _stage_log_markup(entries: list[dict[str, object]]) -> str:
+    """Build the HTML of the stage log, with the running stage first."""
     status_labels = {
         "running": "Live",
         "done": "Done",
@@ -1329,7 +1342,8 @@ def _stage_log_markup(entries: list[dict[str, object]]) -> str:
     return "".join(html_parts)
 
 
-def _save_uploaded_file(uploaded) -> Path:
+def _save_uploaded_file(uploaded: UploadedFile) -> Path:
+    """Save an uploaded CSV in the data folder and return its path."""
     target_dir = Path(__file__).parent / "data"
     target_dir.mkdir(parents=True, exist_ok=True)
     target = target_dir / uploaded.name
@@ -1338,6 +1352,7 @@ def _save_uploaded_file(uploaded) -> Path:
 
 
 def _list_available_datasets() -> list[Path]:
+    """List the CSV files in the data folder."""
     data_dir = Path(__file__).parent / "data"
     if not data_dir.exists():
         return []
@@ -1350,6 +1365,7 @@ def _dataset_label(path: Path) -> str:
 
 
 def _max_parallel_agent_workers(path: Path) -> int:
+    """Return one worker per column, or one when the file cannot be read."""
     try:
         columns = load_dataset_frame(path, nrows=0).columns
         return max(1, len(columns))
@@ -1361,7 +1377,8 @@ def _max_parallel_agent_workers(path: Path) -> int:
 # Pipeline runner — executes stages sequentially with live status
 # ---------------------------------------------------------------------------
 
-def _render_progress(n_done: int, current: str | None, strip_ph, prog_ph) -> None:
+def _render_progress(n_done: int, current: str | None, strip_ph: DeltaGenerator, prog_ph: DeltaGenerator) -> None:
+    """Redraw the stage strip and the progress bar."""
     strip_ph.markdown(
         _stage_strip(current, st.session_state.completed_stages),
         unsafe_allow_html=True,
@@ -1370,18 +1387,21 @@ def _render_progress(n_done: int, current: str | None, strip_ph, prog_ph) -> Non
     prog_ph.markdown(_progress_markup(pct, n_done, current), unsafe_allow_html=True)
 
 
-def _mark_stage(name: str, strip_ph, prog_ph) -> None:
+def _mark_stage(name: str, strip_ph: DeltaGenerator, prog_ph: DeltaGenerator) -> None:
+    """Mark a stage as running and redraw the progress."""
     st.session_state.current_stage = name
     _render_progress(len(st.session_state.completed_stages), name, strip_ph, prog_ph)
 
 
-def _complete_stage(name: str, strip_ph, prog_ph) -> None:
+def _complete_stage(name: str, strip_ph: DeltaGenerator, prog_ph: DeltaGenerator) -> None:
+    """Mark a stage as completed and redraw the progress."""
     st.session_state.completed_stages.add(name)
     st.session_state.current_stage = None
     _render_progress(len(st.session_state.completed_stages), None, strip_ph, prog_ph)
 
 
-def run_full_pipeline(dataset_path: Path, strip_ph, prog_ph, log_container) -> None:
+def run_full_pipeline(dataset_path: Path, strip_ph: DeltaGenerator, prog_ph: DeltaGenerator, log_container: DeltaGenerator) -> None:
+    """Run all stages on one dataset, show live progress and store the reports in the session."""
     st.session_state.completed_stages = set()
     st.session_state.current_stage = None
     st.session_state.narrative_error = None
@@ -1392,15 +1412,19 @@ def run_full_pipeline(dataset_path: Path, strip_ph, prog_ph, log_container) -> N
     log_ph = log_container.empty()
 
     def _render_stage_log() -> None:
+        """Redraw the stage log."""
         log_ph.markdown(_stage_log_markup(stage_entries), unsafe_allow_html=True)
 
     class stage_banner:
-        def __init__(self, stage_name: str, caption: str):
+        """Log entry of one stage, used as a context manager."""
+        def __init__(self, stage_name: str, caption: str) -> None:
+            """Store the stage name and caption."""
             self.stage_name = stage_name
             self.caption = caption
             self.entry: dict[str, object] | None = None
 
-        def __enter__(self):
+        def __enter__(self) -> Self:
+            """Add the entry to the log as running."""
             self.entry = {
                 "title": self.stage_name.upper(),
                 "caption": self.caption,
@@ -1412,6 +1436,7 @@ def run_full_pipeline(dataset_path: Path, strip_ph, prog_ph, log_container) -> N
             return self
 
         def write(self, text: object) -> None:
+            """Add one line to the entry."""
             if self.entry is None:
                 return
             lines = self.entry.setdefault("lines", [])
@@ -1419,7 +1444,8 @@ def run_full_pipeline(dataset_path: Path, strip_ph, prog_ph, log_container) -> N
             lines.append(str(text))
             _render_stage_log()
 
-        def __exit__(self, exc_type, exc, tb):
+        def __exit__(self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None) -> bool:
+            """Mark the entry as done or failed, without hiding the error."""
             if self.entry is None:
                 return False
             if exc_type is None:
@@ -1570,6 +1596,7 @@ def run_full_pipeline(dataset_path: Path, strip_ph, prog_ph, log_container) -> N
 # ---------------------------------------------------------------------------
 
 def view_upload() -> None:
+    """Show the dataset upload and selection, and reset old results when the dataset changes."""
     _section("I", "The Dataset", "select or upload a source csv")
 
     st.markdown(
@@ -1631,6 +1658,7 @@ def view_upload() -> None:
 
 
 def _dataset_preview_panel(path: Path) -> None:
+    """Show the size and the first rows of a dataset."""
     try:
         df = load_dataset_frame(path, nrows=200)
     except Exception as exc:
@@ -1666,6 +1694,7 @@ def _dataset_preview_panel(path: Path) -> None:
 
 
 def view_pipeline() -> None:
+    """Show the pipeline progress and run it when the button is pressed."""
     _section("II", "The Pipeline", "eleven stages working in concert")
 
     strip_ph = st.empty()
@@ -1748,6 +1777,7 @@ def view_pipeline() -> None:
 
 
 def view_report() -> None:
+    """Show the metrics, report, actions and cleaned data of the last run."""
     final_report: FinalPipelineReport | None = st.session_state.final_report
     narrative = st.session_state.narrative_report
     narrative_error = st.session_state.get("narrative_error")
@@ -1802,7 +1832,8 @@ def view_report() -> None:
         _render_cleaned_dataset(st.session_state.dataset_path)
 
 
-def _render_narrative(narrative) -> None:
+def _render_narrative(narrative: NarrativeReport) -> None:
+    """Show the narrative report with its download buttons."""
     st.markdown(
         f'<div class="kicker">Final Report</div>'
         f'<h1 style="font-family:Fraunces,serif; font-size:2.2rem; font-weight:400; font-style:italic; margin-top:0.3rem; margin-bottom:1.2rem;">{narrative.title}</h1>',
@@ -1859,6 +1890,7 @@ def _render_narrative(narrative) -> None:
 
 
 def _render_structured_report_fallback(final_report: FinalPipelineReport, narrative_error: str | None) -> None:
+    """Show the structured report when there is no narrative."""
     st.markdown(
         '<div class="kicker">Structured Report</div>'
         '<h1 style="font-family:Fraunces,serif; font-size:2.2rem; font-weight:400; font-style:italic; margin-top:0.3rem; margin-bottom:1.2rem;">'
@@ -1950,6 +1982,7 @@ def _render_action_ledger(final_report: FinalPipelineReport) -> None:
 
 
 def _render_cleaned_dataset(dataset_path: Path | None) -> None:
+    """Show a preview of the cleaned dataset with a download button."""
     if dataset_path is None:
         st.caption("-")
         return
@@ -1987,6 +2020,7 @@ def _render_cleaned_dataset(dataset_path: Path | None) -> None:
 # ---------------------------------------------------------------------------
 
 def main() -> None:
+    """Build the page."""
     _init_state()
     _reply_corner_logo()
     _masthead()

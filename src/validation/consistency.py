@@ -28,6 +28,7 @@ from src.core.models import (
 )
 from src.tools.common_tools import PromptRefusedError, real_value_mask
 from src.tools import (
+    ColumnFormatFacts,
     FormatOutlierExample,
     attach_profile_text,
     build_column_format_facts,
@@ -53,7 +54,7 @@ def _schema_pattern_is_ambiguous(pattern: str | None) -> bool:
     return any(token in normalized for token in ambiguous_tokens)
 
 
-def _infer_canonical_expected_pattern(format_facts) -> str:
+def _infer_canonical_expected_pattern(format_facts: ColumnFormatFacts) -> str:
     """Derive a safe fallback expected pattern from the column's dtype and dominant shape."""
     # Numeric dtypes have a fixed canonical pattern regardless of how values are formatted
     if format_facts.pandas_dtype == "Float64":
@@ -66,7 +67,7 @@ def _infer_canonical_expected_pattern(format_facts) -> str:
     return "canonical dominant format"
 
 
-def _normalize_expected_pattern(expected_pattern: str, format_facts) -> str:
+def _normalize_expected_pattern(expected_pattern: str, format_facts: ColumnFormatFacts) -> str:
     """Clean up the agent's expected_pattern, replacing vague or multi-valued patterns with a safe fallback."""
     raw = (expected_pattern or "").strip()
     fallback = _infer_canonical_expected_pattern(format_facts)
@@ -89,7 +90,7 @@ def _normalize_expected_pattern(expected_pattern: str, format_facts) -> str:
 def _build_suggested_strategy(
     expected_pattern: str,
     dominant_shape: str | None,
-    inconsistent_examples,
+    inconsistent_examples: list[FormatOutlierExample],
     dominant_example_values: list[str] | None = None,
     allow_variable_numeric_width: bool = False,
 ) -> str:
@@ -523,6 +524,7 @@ async def _run_column_format_checks_async(
     semaphore = asyncio.Semaphore(max_workers)
 
     async def _run_one(index: int, column_name: str) -> tuple[int, ColumnConsistencyReport | None]:
+        """Check one column and return the result with its position."""
         # Acquire a slot before running; queued tasks wait here without consuming an LLM connection
         async with semaphore:
             try:

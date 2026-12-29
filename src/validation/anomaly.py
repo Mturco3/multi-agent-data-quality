@@ -24,10 +24,11 @@ from src.tools import (
     normalized_schema_name,
 )
 
+from src.tools.schema_tools import SchemaDuplicateGroup
 from src.validation._summary import summarize_validation_report
 
 
-def _duplicate_semantic_suppressed_columns(columns: list[SchemaColumnEntry], duplicate_groups) -> set[str]:
+def _duplicate_semantic_suppressed_columns(columns: list[SchemaColumnEntry], duplicate_groups: list[SchemaDuplicateGroup]) -> set[str]:
     """Return the set of column names that should be suppressed in anomaly reporting.
 
     For each group of duplicate-semantic columns, only the preferred alias is kept.
@@ -39,6 +40,7 @@ def _duplicate_semantic_suppressed_columns(columns: list[SchemaColumnEntry], dup
 
     # Sort key: prefer columns with valid names, then those whose name is already normalised, then alphabetically
     def _sort_key(name: str) -> tuple[int, int, str]:
+        """Rank valid names first, then normalised names, then alphabetically."""
         column = by_name[name]
         return (
             0 if column.naming_valid else 1,

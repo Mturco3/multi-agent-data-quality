@@ -8,8 +8,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 from dotenv import load_dotenv
+from pydantic import BaseModel
 
 from src.core.agents import setup_logfire
+from src.core.models import NarrativeReport, OrchestrationStepResult
 from src.cleaning import run_cleaner_application, run_cleaner_generation, run_cleaning, run_remediation_planning, run_verify
 from src.cleaning.reporting import _generate_narrative_report_chunked, save_narrative_report
 from src.validation import (
@@ -35,6 +37,7 @@ VISIBLE_STAGES = (
 )
 
 def build_parser() -> argparse.ArgumentParser:
+    """Build the command-line parser."""
     parser = argparse.ArgumentParser(description="Run the dataset validation and cleaning pipeline.")
     parser.add_argument(
         "dataset",
@@ -115,6 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def normalize_stage(stage: str) -> str:
+    """Return the stage name in lowercase, or raise ValueError when it is unknown."""
     normalized = stage.strip().lower()
     if normalized not in VISIBLE_STAGES:
         supported = ", ".join(VISIBLE_STAGES)
@@ -123,6 +127,7 @@ def normalize_stage(stage: str) -> str:
 
 
 def print_dtype_inference(dataset_path: Path) -> None:
+    """Print the inferred type of every column as a table."""
     inference = run_dtype_inference(dataset_path)
     column_width = max(len(column.column_name) for column in inference.columns)
     dtype_width = max(len(column.pandas_dtype) for column in inference.columns)
@@ -143,7 +148,8 @@ def print_dtype_inference(dataset_path: Path) -> None:
         )
 
 
-def run_validation_bundle(args: argparse.Namespace, dataset_path: Path):
+def run_validation_bundle(args: argparse.Namespace, dataset_path: Path) -> OrchestrationStepResult:
+    """Run all validation checks, reusing the cached ones that were requested."""
     return build_validation_results(
         dataset_path,
         reuse_schema=args.reuse_schema,
@@ -152,7 +158,8 @@ def run_validation_bundle(args: argparse.Namespace, dataset_path: Path):
     )
 
 
-def run_narrative_report(args: argparse.Namespace, dataset_path: Path):
+def run_narrative_report(args: argparse.Namespace, dataset_path: Path) -> NarrativeReport:
+    """Write the narrative report from the saved final report and print it."""
     from src.cleaning.paths import final_report_path
     from src.core.models import FinalPipelineReport
 
@@ -172,7 +179,8 @@ def run_narrative_report(args: argparse.Namespace, dataset_path: Path):
     return narrative
 
 
-def run_stage(args: argparse.Namespace, dataset_path: Path):
+def run_stage(args: argparse.Namespace, dataset_path: Path) -> BaseModel | list[BaseModel]:
+    """Run the stage chosen on the command line and return its result."""
     if args.stage == "dtype":
         print_dtype_inference(dataset_path)
         raise SystemExit(0)
@@ -216,8 +224,10 @@ def run_stage(args: argparse.Namespace, dataset_path: Path):
     return stage_handlers[args.stage](args, dataset_path)
 
 
-def print_result(result) -> None:
-    def _strip_large_payloads(value):
+def print_result(result: BaseModel | list[BaseModel]) -> None:
+    """Print a stage result as JSON."""
+    def _strip_large_payloads(value: object) -> object:
+        """Remove the encoded CSV, which is too long to print."""
         if isinstance(value, dict):
             stripped = {}
             for key, item in value.items():
@@ -238,6 +248,7 @@ def print_result(result) -> None:
 
 
 def main() -> None:
+    """Read the command-line arguments and run the chosen stage."""
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:

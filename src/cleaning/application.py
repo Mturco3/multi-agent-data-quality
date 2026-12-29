@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pandas as pd
 
@@ -419,7 +419,7 @@ def _apply_exact_duplicate_row_drops(
 def run_cleaner_application_with_plan(
     path: Path,
     remediation_plan: RemediationPlan | None = None,
-    on_event=None,
+    on_event: Callable[[str], None] | None = None,
 ) -> tuple[CleaningReport, list[ColumnCleanerExecutionReport], RemediationPlan | None]:
     '''Applies generated cleaners and remediation steps, saves the cleaned CSV, and returns the final report.'''
     #it returns the cleaning report, a list of execution reports and the updated remediation plan
@@ -662,7 +662,7 @@ def run_cleaner_application_with_plan(
     return cleaning_report, execution_reports, remediation_plan
 
 
-def run_cleaner_application(path: Path, on_event=None) -> CleaningReport:
+def run_cleaner_application(path: Path, on_event: Callable[[str], None] | None = None) -> CleaningReport:
     '''Runs the full application workflow and returns only the final cleaning report.'''
     # This is a small convenience wrapper around the more detailed application function
     cleaning_report, _, _ = run_cleaner_application_with_plan(path, on_event=on_event)

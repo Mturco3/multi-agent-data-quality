@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections import Counter
 import re
+from typing import Callable
 
 import pandas as pd
 
@@ -90,7 +91,7 @@ def matches_request_target_pattern(value: str, request: ColumnCleaningRequest) -
 
 
 def _validate_full_column_dry_run(
-    cleaner,
+    cleaner: Callable[[object], object],
     request: ColumnCleaningRequest,
     column_values: pd.Series | None,
 ) -> list[CleanerValidationIssue]:

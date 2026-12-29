@@ -15,10 +15,12 @@ from src.core.models import (
 
 
 def validation_cache_dir(path: Path) -> Path:
+    """Return the validation cache folder next to the dataset."""
     return path.parent / ".validation_cache"
 
 
 def validation_cache_paths(path: Path) -> dict[str, Path]:
+    """Return the cache file of every validation result."""
     cache_dir = validation_cache_dir(path)
     stem = path.stem
     return {
@@ -34,6 +36,7 @@ def validation_cache_paths(path: Path) -> dict[str, Path]:
 
 
 def save_schema_handoff(path: Path, handoff: SchemaHandoff) -> None:
+    """Save the schema analysis."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["schema_handoff"].write_text(
@@ -42,6 +45,7 @@ def save_schema_handoff(path: Path, handoff: SchemaHandoff) -> None:
 
 
 def load_schema_handoff(path: Path) -> SchemaHandoff:
+    """Load the saved schema analysis."""
     cache_path = validation_cache_paths(path)["schema_handoff"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Schema handoff cache not found: {cache_path}")
@@ -49,6 +53,7 @@ def load_schema_handoff(path: Path) -> SchemaHandoff:
 
 
 def save_completeness(path: Path, result: CompletenessAnalysisReport) -> None:
+    """Save the completeness analysis."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["completeness"].write_text(
@@ -57,6 +62,7 @@ def save_completeness(path: Path, result: CompletenessAnalysisReport) -> None:
 
 
 def load_completeness(path: Path) -> CompletenessAnalysisReport:
+    """Load the saved completeness analysis."""
     cache_path = validation_cache_paths(path)["completeness"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Completeness cache not found: {cache_path}")
@@ -64,6 +70,7 @@ def load_completeness(path: Path) -> CompletenessAnalysisReport:
 
 
 def save_consistency(path: Path, result: ConsistencyValidationReport) -> None:
+    """Save the format consistency report."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["consistency"].write_text(
@@ -72,6 +79,7 @@ def save_consistency(path: Path, result: ConsistencyValidationReport) -> None:
 
 
 def load_consistency(path: Path) -> ConsistencyValidationReport:
+    """Load the saved format consistency report."""
     cache_path = validation_cache_paths(path)["consistency"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Consistency cache not found: {cache_path}")
@@ -79,6 +87,7 @@ def load_consistency(path: Path) -> ConsistencyValidationReport:
 
 
 def save_anomaly(path: Path, result: AnomalyDetectionReport) -> None:
+    """Save the anomaly report."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["anomaly"].write_text(
@@ -87,6 +96,7 @@ def save_anomaly(path: Path, result: AnomalyDetectionReport) -> None:
 
 
 def load_anomaly(path: Path) -> AnomalyDetectionReport:
+    """Load the saved anomaly report."""
     cache_path = validation_cache_paths(path)["anomaly"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Anomaly cache not found: {cache_path}")
@@ -94,6 +104,7 @@ def load_anomaly(path: Path) -> AnomalyDetectionReport:
 
 
 def save_cross_column(path: Path, result: CrossColumnValidationReport) -> None:
+    """Save the cross-column report."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["cross_column"].write_text(
@@ -102,6 +113,7 @@ def save_cross_column(path: Path, result: CrossColumnValidationReport) -> None:
 
 
 def load_cross_column(path: Path) -> CrossColumnValidationReport:
+    """Load the saved cross-column report."""
     cache_path = validation_cache_paths(path)["cross_column"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Cross-column cache not found: {cache_path}")
@@ -109,6 +121,7 @@ def load_cross_column(path: Path) -> CrossColumnValidationReport:
 
 
 def save_duplicates(path: Path, result: DuplicateDetectionReport) -> None:
+    """Save the duplicate-row report."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["duplicates"].write_text(
@@ -117,6 +130,7 @@ def save_duplicates(path: Path, result: DuplicateDetectionReport) -> None:
 
 
 def load_duplicates(path: Path) -> DuplicateDetectionReport:
+    """Load the saved duplicate-row report."""
     cache_path = validation_cache_paths(path)["duplicates"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Duplicate-detection cache not found: {cache_path}")
@@ -124,6 +138,7 @@ def load_duplicates(path: Path) -> DuplicateDetectionReport:
 
 
 def save_remediation_plan(path: Path, result: RemediationPlan) -> None:
+    """Save the remediation plan."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     validation_cache_paths(path)["remediation_plan"].write_text(
@@ -132,6 +147,7 @@ def save_remediation_plan(path: Path, result: RemediationPlan) -> None:
 
 
 def load_remediation_plan(path: Path) -> RemediationPlan:
+    """Load the saved remediation plan."""
     cache_path = validation_cache_paths(path)["remediation_plan"]
     if not cache_path.exists():
         raise FileNotFoundError(f"Remediation-plan cache not found: {cache_path}")
@@ -139,6 +155,7 @@ def load_remediation_plan(path: Path) -> RemediationPlan:
 
 
 def save_validation_results(path: Path, validation_results: OrchestrationStepResult) -> None:
+    """Save every validation result and the full bundle."""
     cache_dir = validation_cache_dir(path)
     cache_dir.mkdir(parents=True, exist_ok=True)
     cache_paths = validation_cache_paths(path)
@@ -176,6 +193,7 @@ def save_validation_results(path: Path, validation_results: OrchestrationStepRes
 
 
 def load_validation_results(path: Path) -> OrchestrationStepResult:
+    """Load the saved validation bundle."""
     bundle_path = validation_cache_paths(path)["bundle"]
     if not bundle_path.exists():
         raise FileNotFoundError(f"Validation cache not found: {bundle_path}")

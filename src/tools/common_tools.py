@@ -21,6 +21,7 @@ from pathlib import Path
 import re
 import sys
 import time
+from typing import Any, AsyncIterable, Awaitable, Callable
 import pandas as pd
 from pydantic import BaseModel
 from pydantic_ai import Agent
@@ -33,6 +34,7 @@ from pydantic_ai.messages import (
     PartDeltaEvent,
     PartStartEvent,
 )
+from pydantic_ai.run import AgentRunResult
 from pydantic_ai.usage import UsageLimits
 
 try:
@@ -389,7 +391,7 @@ def _render_tool_call_message(tool_name: str, args: object) -> str:
     return f"{tool_name} args={_render_tool_args(args)}"
 
 
-def build_terminal_event_stream_handler(agent_name: str):
+def build_terminal_event_stream_handler(agent_name: str) -> Callable[..., Awaitable[None]]:
     """Build an async event handler that streams pydantic-ai activity to stderr.
 
     This is only used in verbose mode to make agent thinking, tool calls, and
@@ -398,11 +400,13 @@ def build_terminal_event_stream_handler(agent_name: str):
     state = {"open_section": None, "tool_parts": {}}
 
     def _close_open_section() -> None:
+        """End the line of the section that is being printed."""
         if state["open_section"] is not None:
             print("", file=sys.stderr, flush=True)
             state["open_section"] = None
 
-    async def _handler(_, events) -> None:
+    async def _handler(_: object, events: AsyncIterable[object]) -> None:
+        """Print each event of the agent run."""
         async for event in events:
             if isinstance(event, PartStartEvent):
                 part_kind = getattr(event.part, "part_kind", None)
@@ -544,7 +548,7 @@ def run_agent_with_backoff(
     max_attempts: int = 6,
     usage_limits: UsageLimits | None = None,
     model_settings: dict | None = None,
-):
+) -> AgentRunResult[Any]:
     """Run one agent synchronously with retries for rate limits and connection issues."""
     refused = False
     for attempt in range(max_attempts):
@@ -601,7 +605,7 @@ async def run_agent_with_backoff_async(
     max_attempts: int = 6,
     usage_limits: UsageLimits | None = None,
     model_settings: dict | None = None,
-):
+) -> AgentRunResult[Any]:
     """Async variant of ``run_agent_with_backoff`` with identical retry policy."""
     refused = False
     for attempt in range(max_attempts):

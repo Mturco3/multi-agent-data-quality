@@ -7,6 +7,7 @@ dataset-level profile aggregate."""
 from __future__ import annotations
 import math
 import re
+import pandas as pd
 from pydantic import BaseModel, Field
 from src.tools.common_tools import (
     compute_datetime_parse_pct,
@@ -114,7 +115,7 @@ def naming_rule_reason(name: str) -> str:
 
 
 # Profile Builders
-def build_dtype_inference_text(df, sample_fraction: float = 0.05, sample_cap: int = 500, random_state: int = 42) -> str:
+def build_dtype_inference_text(df: pd.DataFrame, sample_fraction: float = 0.05, sample_cap: int = 500, random_state: int = 42) -> str:
     """Serialize the dataset into a column-by-column text profile for the dtype inference agent.
     Each line contains the column name, up to 5% of dataset rows capped at 500 unique
     non-null sample values selected at random,
@@ -140,7 +141,7 @@ def build_dtype_inference_text(df, sample_fraction: float = 0.05, sample_cap: in
         lines.append(f"{column_name}: {samples_text} " f"[numeric_parse_pct={num_pct:.1f}%, datetime_parse_pct={dt_pct:.1f}%]")
     return "\n".join(lines)
 
-def build_dataset_profile(df, dataset_name: str, dtype_overrides: dict[str, str] | None = None) -> DatasetProfile:
+def build_dataset_profile(df: pd.DataFrame, dataset_name: str, dtype_overrides: dict[str, str] | None = None) -> DatasetProfile:
     """Build a DatasetProfile from a raw DataFrame.
     If dtype_overrides is provided (from the LLM dtype inference agent),
     those values replace the raw pandas dtype for the relevant columns."""

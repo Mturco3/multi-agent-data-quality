@@ -15,7 +15,7 @@ from pathlib import Path
 
 from src.core.agents import dtype_inference_agent, schema_summary_agent
 from src.core.cache import load_schema_handoff, save_schema_handoff
-from src.core.models import DatasetDtypeInference, SchemaColumnEntry, SchemaHandoff, SchemaIssue
+from src.core.models import ColumnDtypeInference, DatasetDtypeInference, SchemaColumnEntry, SchemaHandoff, SchemaIssue
 from src.tools import (SchemaDuplicateGroup,
     attach_profile_text, attach_text_document,
     build_dataset_profile,build_dtype_inference_text,
@@ -26,6 +26,7 @@ from src.tools import (SchemaDuplicateGroup,
     run_agent_with_backoff,
 )
 
+from src.tools.schema_tools import ColumnProfile
 from ._summary import summarize_validation_report
 
 def _pattern_is_ambiguous(pattern: str | None) -> bool:
@@ -179,7 +180,7 @@ def _normalize_numeric_role_for_pattern(pandas_dtype: str, numeric_role: str | N
         return numeric_role
     return "code"
 
-def _normalize_dtype_inference_choice(column_name: str, dtype_col, col_profile):
+def _normalize_dtype_inference_choice(column_name: str, dtype_col: ColumnDtypeInference | None, col_profile: ColumnProfile) -> tuple[str, str | None, str | None, str | None, str]:
     """Resolve the final dtype, role, and pattern for a column, overriding the agent when needed.
 
     If the column passes the hard numeric threshold (>=80% numeric parse rate and <20% datetime),

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 import re
+import pandas as pd
 from pydantic import BaseModel, Field
 
 from src.tools.common_tools import (
@@ -86,7 +87,7 @@ class ColumnFormatFacts(BaseModel):
 
 
 def select_outlier_examples(
-    values,
+    values: pd.Series,
     *,
     exclude_shape: str | None = None,
     max_shapes: int = 6,
@@ -164,7 +165,7 @@ def is_plain_numeric_value(value: str) -> bool:
     return bool(re.fullmatch(r"[+-]?\d+(?:[.,]\d+)?", value))
 
 
-def compute_top_value_shapes(series, limit: int = 5, sample_limit: int = 250) -> list[ValueShapeProfile]:
+def compute_top_value_shapes(series: pd.Series, limit: int = 5, sample_limit: int = 250) -> list[ValueShapeProfile]:
     """Profile the most common structural shapes in a column from a bounded sample.
 
     Sampling keeps the profiling fast while still giving downstream stages a
@@ -200,7 +201,7 @@ def compute_top_value_shapes(series, limit: int = 5, sample_limit: int = 250) ->
     ]
 
 
-def build_column_format_facts(df, column_name: str) -> ColumnFormatFacts:
+def build_column_format_facts(df: pd.DataFrame, column_name: str) -> ColumnFormatFacts:
     """Build the format-consistency facts for one column.
 
     Starts from the raw structural profile, removes placeholder tokens, then
@@ -346,7 +347,7 @@ def build_column_format_facts(df, column_name: str) -> ColumnFormatFacts:
 
 # Profile Builder
 
-def build_column_format_profile(df, column_name: str) -> ColumnFormatProfile:
+def build_column_format_profile(df: pd.DataFrame, column_name: str) -> ColumnFormatProfile:
     """Build the deterministic structural profile for one column.
 
     This lower-level profile does not decide whether a column is problematic;

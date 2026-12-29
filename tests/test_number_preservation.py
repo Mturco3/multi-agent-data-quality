@@ -76,7 +76,7 @@ def build_request() -> ColumnCleaningRequest:
     ("11/03/2024", "20240311"),
     ("Rata 2024", "2024-01")
 ])
-def test_reformatted_numbers_are_accepted(original, cleaned):
+def test_reformatted_numbers_are_accepted(original: str, cleaned: str) -> None:
     """The same number in another format is fine, and unclear values are not judged."""
     assert find_number_problem(original, cleaned) is None
 
@@ -93,12 +93,12 @@ def test_reformatted_numbers_are_accepted(original, cleaned):
     ("2024", "202401"),
     ("LUG-2024", "202408")
 ])
-def test_changed_numbers_are_found(original, cleaned):
+def test_changed_numbers_are_found(original: str, cleaned: str) -> None:
     """A different number or a month that is not stated is a problem."""
     assert find_number_problem(original, cleaned) is not None
 
 
-def test_validator_rejects_a_cleaner_that_changes_numbers():
+def test_validator_rejects_a_cleaner_that_changes_numbers() -> None:
     """The full column is checked, not only the examples in the request."""
     column = pd.Series(["10.5", "€256.5", "€25667.3"])
     issues = validate_generated_cleaner_program(build_request(), build_program(FAULTY_CODE), column_values=column)
@@ -106,7 +106,7 @@ def test_validator_rejects_a_cleaner_that_changes_numbers():
     assert validate_generated_cleaner_program(build_request(), build_program(GOOD_CODE), column_values=column) == []
 
 
-def test_apply_keeps_the_original_when_the_number_would_change():
+def test_apply_keeps_the_original_when_the_number_would_change() -> None:
     """A faulty cleaner that is already saved cannot write a wrong number."""
     cleaned, report = apply_cleaner_to_series(pd.Series(["10.5", "€256.5", "€25667.3", None]), build_program(FAULTY_CODE))
     assert cleaned.tolist()[:3] == ["10.5", "256.5", "€25667.3"]
@@ -114,7 +114,7 @@ def test_apply_keeps_the_original_when_the_number_would_change():
     assert "€25667.3" in report.unresolved_risks[0]
 
 
-def test_period_without_month_is_not_given_one():
+def test_period_without_month_is_not_given_one() -> None:
     """The request asks for a null, so the value is kept and reported."""
     frame = pd.DataFrame({"period": ["202401"] * 20 + ["2024-02", "Rata 2024"]})
     finding = FormatConsistencyFinding(column_name="period", expected_pattern="YYYYMM", inconsistent_rows=2, example_inconsistent_values=["2024-02", "Rata 2024"], evidence="test", suggested_strategy="test")
@@ -124,15 +124,15 @@ def test_period_without_month_is_not_given_one():
 
 
 @pytest.mark.parametrize("use_async", [False, True])
-def test_host_sets_the_column_name(monkeypatch, use_async):
+def test_host_sets_the_column_name(monkeypatch: pytest.MonkeyPatch, use_async: bool) -> None:
     """A good cleaner is not lost because the model wrote another column name."""
     program = build_program(GOOD_CODE, column_name="dataset_name")
 
-    def fake_run(*args, **kwargs):
+    def fake_run(*args: object, **kwargs: object) -> object:
         """Return the program as an agent result."""
         return type("Result", (), {"output": program})()
 
-    async def fake_run_async(*args, **kwargs):
+    async def fake_run_async(*args: object, **kwargs: object) -> object:
         """Async version of fake_run."""
         return fake_run()
 

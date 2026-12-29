@@ -7,10 +7,13 @@ already-built report. This module centralises that pattern so each stage does no
 
 from __future__ import annotations
 
+from pydantic import BaseModel
+from pydantic_ai import Agent
+
 from src.tools import attach_profile_text, run_agent_with_backoff
 
 
-def summarize_validation_report(agent, prompt_text: str, report, fallback_summary: str) -> str:
+def summarize_validation_report(agent: Agent, prompt_text: str, report: BaseModel, fallback_summary: str) -> str:
     """Call the given summary agent and return its summary, falling back to a static string on failure.
 
     The fallback ensures the pipeline never crashes just because the summary agent failed —

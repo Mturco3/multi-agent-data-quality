@@ -544,6 +544,7 @@ async def _generate_narrative_sections_async(
     sections: list[NarrativeReportSection | None] = [None] * len(section_specs)
 
     async def _run_one(index: int, heading: str, briefing: str) -> None:
+        """Write one section and store it at its position."""
         async with semaphore:
             section = (
                 await run_agent_with_backoff_async(

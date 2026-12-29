@@ -14,10 +14,11 @@ from src.core.cache import load_completeness, save_completeness
 from src.core.models import CompletenessAnalysisReport, CompletenessColumnFinding
 from src.tools import attach_profile_text, build_completeness_profile, load_dataset_frame, run_agent_with_backoff
 from src.tools.common_tools import PromptRefusedError
+from src.tools.completeness_tools import CompletenessProfile
 
 
 
-def _backfill_missing_like_examples(report: CompletenessAnalysisReport, profile) -> CompletenessAnalysisReport:
+def _backfill_missing_like_examples(report: CompletenessAnalysisReport, profile: CompletenessProfile) -> CompletenessAnalysisReport:
     """Fill missing per-column placeholder examples from the local completeness profile.
 
     The local profile is computed deterministically from the dataframe before the
@@ -45,7 +46,7 @@ def _backfill_missing_like_examples(report: CompletenessAnalysisReport, profile)
     return report.model_copy(update={"per_column": updated_findings})
 
 
-def _report_from_profile(profile) -> CompletenessAnalysisReport:
+def _report_from_profile(profile: CompletenessProfile) -> CompletenessAnalysisReport:
     """Build the completeness report from the local profile when the agent is not available."""
     incomplete = [column for column in profile.columns if column.missing_like_count > 0]
     findings = [

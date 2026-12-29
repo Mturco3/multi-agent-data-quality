@@ -21,7 +21,10 @@ import asyncio
 import os
 import sys
 from contextlib import contextmanager
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Iterator
+
+import pandas as pd
 
 from src.core.agents import cleaner_repair_critic_agent, column_cleaner_generator_agent
 from src.core.cache import load_schema_handoff
@@ -201,7 +204,7 @@ class _GenerationProgress:
 
 #This decorator turns the function into a context manager, so it can be used with with.
 @contextmanager
-def _generation_lock(path):
+def _generation_lock(path: Path) -> Iterator[None]:
     '''Prevents two cleaner-generation runs from writing to the same dataset cache at once.'''
     # Build the cache directory and lock-file path for this dataset
     cache_dir = cleaning_cache_dir(path) #This gets the cleaning cache directory for the dataset
@@ -515,7 +518,7 @@ def _build_cleaner_generation_prompt(
 def run_column_cleaner_program(
     dataset_name: str,
     request: ColumnCleaningRequest,
-    column_values,
+    column_values: pd.Series | None,
     max_attempts: int = 10,
     on_event: ProgressCallback | None = None,
 ) -> ColumnCleanerProgram:
@@ -623,7 +626,7 @@ def run_column_cleaner_program(
 async def run_column_cleaner_program_async(
     dataset_name: str,
     request: ColumnCleaningRequest,
-    column_values,
+    column_values: pd.Series | None,
     max_attempts: int = 10,
     on_event: ProgressCallback | None = None,
 ) -> ColumnCleanerProgram:
@@ -707,7 +710,7 @@ async def run_column_cleaner_program_async(
 
 
 def run_cleaner_generation(
-    path,
+    path: Path,
     reuse_consistency: bool = False,
     column_name: str | None = None,
     max_attempts: int = 10,
@@ -728,7 +731,7 @@ def run_cleaner_generation(
     #It validates inputs and ensures the whole generation run is protected by a lock
 
 async def _run_cleaner_generation_requests_async(
-    path,
+    path: Path,
     generation_requests: list[tuple[int, str, ColumnCleaningRequest, object]],
     total_columns: int,
     max_attempts: int,
@@ -745,7 +748,7 @@ async def _run_cleaner_generation_requests_async(
         idx: int,
         request_column_name: str,
         request: ColumnCleaningRequest,
-        column_values,
+        column_values: pd.Series | None,
     ) -> tuple[int, str, ColumnCleanerProgram | None, ValueError | None]:
         '''Runs the async single-column loop for one request inside the shared semaphore. It uns generation for one column and returns either a program or an error'''
         #Only run if a worker slot is available
@@ -799,7 +802,7 @@ async def _run_cleaner_generation_requests_async(
 #It handles parallel generation across columns while allowing some columns to fail without stopping all the others
 
 def _run_cleaner_generation_locked(
-    path,
+    path: Path,
     reuse_consistency: bool,
     column_name: str | None,
     max_attempts: int,

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from typing import Callable
 
 import pandas as pd
 
@@ -116,7 +117,7 @@ def _diff_summary(diffs: list[FindingDiff]) -> str:
     return "; ".join(summary_parts) if summary_parts else "No changes detected."
 #It creates a compact human-readable summary for the final verification report
 
-def run_verify(path: Path, on_event=None, max_workers: int = 1) -> ConsistencyVerificationReport:
+def run_verify(path: Path, on_event: Callable[[str], None] | None = None, max_workers: int = 1) -> ConsistencyVerificationReport:
     '''Re-runs consistency validation on the cleaned CSV and compares the results with the original findings.'''
     # Verification must use at least one worker
     if max_workers < 1:

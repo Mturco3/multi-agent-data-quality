@@ -5,6 +5,7 @@ such as ``n/a`` or ``-``, and assembles the dataset-level profile that is
 handed to the completeness analysis agent."""
 
 from __future__ import annotations
+import pandas as pd
 from pydantic import BaseModel, Field
 from src.tools.common_tools import real_value_mask
 
@@ -40,14 +41,14 @@ class CompletenessProfile(BaseModel):
 
 
 # Completeness Helpers
-def compute_missing_like_mask(series) -> object:
+def compute_missing_like_mask(series: pd.Series) -> pd.Series:
     """Return a boolean mask for values that should count as missing-like.
     Treats true nulls, empty strings, and normalized placeholder tokens as
     equivalent missingness signals for completeness scoring.
     """
     return ~real_value_mask(series)
 
-def sample_placeholder_examples(series) -> list[str]:
+def sample_placeholder_examples(series: pd.Series) -> list[str]:
     """Collect a few distinct raw placeholder spellings from a column.
     Preserves the original rendered token (for example ``"N/A"`` instead of
     ``"n/a"``) so downstream summaries can show concrete evidence from the data.
@@ -56,7 +57,7 @@ def sample_placeholder_examples(series) -> list[str]:
     # First-seen order keeps the examples readable
     return placeholders.drop_duplicates().tolist()
 
-def detect_placeholder_values(df) -> list[str]:
+def detect_placeholder_values(df: pd.DataFrame) -> list[str]:
     """Return all distinct placeholder spellings found anywhere in the dataset."""
     detected: set[str] = set()
     for column_name in df.columns:
@@ -67,7 +68,7 @@ def detect_placeholder_values(df) -> list[str]:
 
 
 # Profile Builder
-def build_completeness_profile(df, dataset_name: str) -> CompletenessProfile:
+def build_completeness_profile(df: pd.DataFrame, dataset_name: str) -> CompletenessProfile:
     """Build the dataset-level completeness profile from a raw DataFrame.
 
     Computes one CompletenessColumnProfile per column, then rolls those values

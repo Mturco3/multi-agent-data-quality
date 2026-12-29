@@ -9,7 +9,7 @@ cleaner would blank, or whose number it would change, is kept and reported inste
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 import pandas as pd
 
@@ -28,7 +28,7 @@ def normalize_scalar(value: Any) -> str | None:
     return str(value)
 #It gives a consistent way to compare original and cleaned values, especially when missing values are involved
 
-def load_cleaner_callable(program: ColumnCleanerProgram):
+def load_cleaner_callable(program: ColumnCleanerProgram) -> Callable[[object], object]:
     '''Executes generated cleaner code in a restricted namespace and returns the named cleaner function.'''
     # Import only the modules that generated cleaners are allowed to use
     import datetime as _datetime

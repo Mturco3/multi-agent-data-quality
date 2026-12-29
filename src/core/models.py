@@ -15,9 +15,18 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from src.tools import SchemaDuplicateGroup
+
+
+class PromptModel(BaseModel):
+    """Base for models that are part of an agent's output schema.
+
+    Pydantic adds the class docstring to the schema. It is written for developers, so it is
+    removed here and the prompt contains only the field descriptions.
+    """
+    model_config = ConfigDict(json_schema_extra=lambda schema: schema.pop("description", None))
 
 
 # --- Type Literals ---
@@ -48,6 +57,7 @@ STRING_ROLE = Literal[
 # --- Schema Models ---
 
 class SchemaIssue(BaseModel):
+    """One problem with the name or meaning of a column."""
     column_name: str
     issue_type: str = Field(
         description="Use values such as naming_standard, reserved_word_risk, inferred_type_mismatch, or duplicate_column_semantics."
@@ -93,23 +103,28 @@ class SchemaHandoff(BaseModel):
     summary: str = ""
 
 
-class SchemaSummaryOutput(BaseModel):
+class SchemaSummaryOutput(PromptModel):
+    """Summary written by the schema agent."""
     summary: str
 
 
-class AnomalySummaryOutput(BaseModel):
+class AnomalySummaryOutput(PromptModel):
+    """Summary written by the anomaly agent."""
     summary: str
 
 
-class CrossColumnSummaryOutput(BaseModel):
+class CrossColumnSummaryOutput(PromptModel):
+    """Summary written by the cross-column agent."""
     summary: str
 
 
-class DuplicateSummaryOutput(BaseModel):
+class DuplicateSummaryOutput(PromptModel):
+    """Summary written by the duplicate-row agent."""
     summary: str
 
 
-class ColumnDtypeInference(BaseModel):
+class ColumnDtypeInference(PromptModel):
+    """Type, role and pattern that the agent inferred for one column."""
     column_name: str
     pandas_dtype: VALID_PANDAS_DTYPE
     numeric_role: NUMERIC_ROLE | None = Field(
@@ -133,13 +148,15 @@ class ColumnDtypeInference(BaseModel):
     rationale: str
 
 
-class DatasetDtypeInference(BaseModel):
+class DatasetDtypeInference(PromptModel):
+    """Inferred types of all columns."""
     columns: list[ColumnDtypeInference]
 
 
 # --- Completeness Models ---
 
-class CompletenessColumnFinding(BaseModel):
+class CompletenessColumnFinding(PromptModel):
+    """Missing values of one column."""
     column_name: str
     completeness_pct: float = Field(ge=0, le=100)
     missing_like_count: int = Field(ge=0)
@@ -147,7 +164,8 @@ class CompletenessColumnFinding(BaseModel):
     sparse_candidate: bool = False
     recommended_action: str
 
-class CompletenessAnalysisReport(BaseModel):
+class CompletenessAnalysisReport(PromptModel):
+    """Missing values of the whole dataset."""
     dataset_name: str
     total_rows: int = Field(ge=0)
     total_columns: int = Field(ge=0)
@@ -161,7 +179,8 @@ class CompletenessAnalysisReport(BaseModel):
 
 # --- Consistency Models ---
 
-class FormatConsistencyFinding(BaseModel):
+class FormatConsistencyFinding(PromptModel):
+    """Values of one column that do not follow its expected pattern."""
     column_name: str
     expected_pattern: str
     inconsistent_rows: int = Field(ge=0)
@@ -171,6 +190,7 @@ class FormatConsistencyFinding(BaseModel):
 
 
 class ConsistencyValidationReport(BaseModel):
+    """Format findings of all columns, with the columns that could not be checked."""
     dataset_name: str
     total_rows: int = Field(ge=0)
     format_consistency_findings: list[FormatConsistencyFinding] = Field(default_factory=list)
@@ -178,12 +198,14 @@ class ConsistencyValidationReport(BaseModel):
     summary: str
 
 
-class ColumnConsistencyReport(BaseModel):
+class ColumnConsistencyReport(PromptModel):
+    """Result of the format check on one column; no finding means no problem."""
     finding: FormatConsistencyFinding | None = None
     summary: str
 
 
 class FindingDiff(BaseModel):
+    """Change of one format finding between the raw and the cleaned data."""
     column_name: str
     status: Literal["resolved", "improved", "unchanged", "regressed", "new"]
     before_inconsistent_rows: int = Field(ge=0)
@@ -194,6 +216,7 @@ class FindingDiff(BaseModel):
 
 
 class ConsistencyVerificationReport(BaseModel):
+    """Comparison of the format findings before and after cleaning."""
     dataset_name: str
     original_finding_count: int = Field(ge=0)
     remaining_finding_count: int = Field(ge=0)
@@ -205,6 +228,7 @@ class ConsistencyVerificationReport(BaseModel):
 # --- Anomaly Models ---
 
 class AnomalyFinding(BaseModel):
+    """Unusual values in one column."""
     column_name: str
     anomaly_type: Literal["numeric_outlier", "rare_category", "negative_value"]
     severity: Literal["low", "medium", "high"]
@@ -215,6 +239,7 @@ class AnomalyFinding(BaseModel):
 
 
 class AnomalyDetectionReport(BaseModel):
+    """Unusual values of the whole dataset."""
     dataset_name: str
     total_rows: int = Field(ge=0)
     total_columns: int = Field(ge=0)
@@ -225,6 +250,7 @@ class AnomalyDetectionReport(BaseModel):
 # --- Cross-Column Models ---
 
 class CrossColumnFinding(BaseModel):
+    """Conflict or duplication between columns."""
     columns: list[str] = Field(default_factory=list)
     check_type: Literal[
         "duplicate_semantic_conflict",
@@ -242,6 +268,7 @@ class CrossColumnFinding(BaseModel):
 
 
 class CrossColumnValidationReport(BaseModel):
+    """Conflicts and duplications between all columns."""
     dataset_name: str
     total_rows: int = Field(ge=0)
     findings: list[CrossColumnFinding] = Field(default_factory=list)
@@ -251,6 +278,7 @@ class CrossColumnValidationReport(BaseModel):
 # --- Duplicate Detection Models ---
 
 class DuplicateRecordGroup(BaseModel):
+    """Group of rows that are equal or almost equal."""
     duplicate_type: Literal["exact_row", "near_duplicate"]
     row_indices: list[int] = Field(default_factory=list)
     key_columns: list[str] = Field(default_factory=list)
@@ -259,6 +287,7 @@ class DuplicateRecordGroup(BaseModel):
 
 
 class DuplicateDetectionReport(BaseModel):
+    """Duplicate rows of the whole dataset."""
     dataset_name: str
     total_rows: int = Field(ge=0)
     groups: list[DuplicateRecordGroup] = Field(default_factory=list)
@@ -286,6 +315,7 @@ REMEDIATION_STATUS = Literal["planned", "applied", "proposed_not_applied", "fail
 
 
 class RemediationAction(BaseModel):
+    """One planned change, with its risk and what happened to it."""
     action_id: str
     action_type: REMEDIATION_ACTION_TYPE
     object_type: REMEDIATION_OBJECT_TYPE
@@ -300,12 +330,14 @@ class RemediationAction(BaseModel):
 
 
 class RemediationPlan(BaseModel):
+    """All planned changes for a dataset."""
     dataset_name: str
     actions: list[RemediationAction] = Field(default_factory=list)
     summary: str = ""
 
 
 class FinalPipelineReport(BaseModel):
+    """Structured result of a full run, used by the app and the narrative report."""
     dataset_name: str
     validation_summary: dict[str, int] = Field(default_factory=dict)
     applied_actions: list[RemediationAction] = Field(default_factory=list)
@@ -328,7 +360,8 @@ class FinalPipelineReport(BaseModel):
     summary: str = ""
 
 
-class NarrativeReportSection(BaseModel):
+class NarrativeReportSection(PromptModel):
+    """One section of the narrative report."""
     heading: str = Field(description="Section title, e.g. 'Validazione dello Schema'.")
     body: str = Field(
         description=(
@@ -340,7 +373,8 @@ class NarrativeReportSection(BaseModel):
     )
 
 
-class NarrativeFrontMatter(BaseModel):
+class NarrativeFrontMatter(PromptModel):
+    """Title, summary and recommendations of the narrative report."""
     title: str = Field(description="Report title including the dataset name.")
     executive_summary: str = Field(
         description=(
@@ -357,6 +391,7 @@ class NarrativeFrontMatter(BaseModel):
 
 
 class NarrativeReport(BaseModel):
+    """Full narrative report."""
     title: str = Field(description="Report title including the dataset name.")
     executive_summary: str = Field(
         description=(
@@ -379,6 +414,7 @@ class NarrativeReport(BaseModel):
 # --- Cleaning Models ---
 
 class ColumnCleaningRequest(BaseModel):
+    """Everything the generator agent needs to write a cleaner for one column."""
     dataset_name: str
     column_name: str
     expected_pattern: str
@@ -391,20 +427,23 @@ class ColumnCleaningRequest(BaseModel):
     suggested_strategy: str
 
 
-class ExampleTransformation(BaseModel):
+class ExampleTransformation(PromptModel):
+    """Example of a value before and after cleaning."""
     original_value: str
     cleaned_value: str | None = None
     rationale: str
 
     @field_validator("original_value", "cleaned_value", mode="before")
     @classmethod
-    def coerce_to_str(cls, v):
+    def coerce_to_str(cls, v: object) -> str | None:
+        """Accept numbers and other values as text."""
         if v is None:
             return None
         return str(v)
 
 
-class ColumnCleanerProgram(BaseModel):
+class ColumnCleanerProgram(PromptModel):
+    """Cleaning function written by the generator agent for one column."""
     column_name: str
     function_name: str
     python_code: str = Field(
@@ -437,6 +476,7 @@ VALIDATION_FAILURE_CATEGORY = Literal[
 
 
 class CleanerValidationIssue(BaseModel):
+    """One reason why a generated cleaner was rejected."""
     category: VALIDATION_FAILURE_CATEGORY
     severity: Literal["high", "medium"]
     message: str
@@ -446,19 +486,22 @@ class CleanerValidationIssue(BaseModel):
 
 
 class CleanerRepairContext(BaseModel):
+    """Rejected cleaner with its issues, sent to the critic agent."""
     request: ColumnCleaningRequest
     previous_program: ColumnCleanerProgram
     validation_issues: list[CleanerValidationIssue] = Field(default_factory=list)
 
 
-class CleanerRepairExample(BaseModel):
+class CleanerRepairExample(PromptModel):
+    """Value that the repaired cleaner must handle correctly."""
     input_value: str
     actual_output: str | None = None
     expected_output: str | None = None
     fix_note: str
 
 
-class CleanerRepairDiagnosis(BaseModel):
+class CleanerRepairDiagnosis(PromptModel):
+    """Explanation of a failure and how to repair the cleaner."""
     should_retry: bool = True
     primary_category: VALIDATION_FAILURE_CATEGORY
     root_cause: str
@@ -471,6 +514,7 @@ class CleanerRepairDiagnosis(BaseModel):
 
 
 class CellUpdate(BaseModel):
+    """One changed cell."""
     row_index: int = Field(ge=0, description="Zero-based row index in the original column.")
     old_value: str | None = Field(
         default=None,
@@ -483,6 +527,7 @@ class CellUpdate(BaseModel):
 
 
 class ColumnCleanerExecutionReport(BaseModel):
+    """Result of applying a cleaner to one column."""
     column_name: str
     function_name: str
     execution_ok: bool = True
@@ -493,6 +538,7 @@ class ColumnCleanerExecutionReport(BaseModel):
 
 
 class GeneratedCleanerArtifact(BaseModel):
+    """Saved cleaner file and its main results."""
     column_name: str
     function_name: str
     code_path: str
@@ -502,6 +548,7 @@ class GeneratedCleanerArtifact(BaseModel):
 
 
 class CleaningReport(BaseModel):
+    """Result of the cleaning stage, including the cleaned data."""
     dataset_name: str
     rows_before: int = Field(ge=0)
     rows_after: int = Field(ge=0)
@@ -516,6 +563,7 @@ class CleaningReport(BaseModel):
 # --- Orchestration Models ---
 
 class OrchestrationStepResult(BaseModel):
+    """Results of all validation checks."""
     schema_validation: SchemaHandoff
     completeness_analysis: CompletenessAnalysisReport
     consistency_validation: ConsistencyValidationReport
@@ -525,6 +573,7 @@ class OrchestrationStepResult(BaseModel):
 
 
 class CleaningPipelineResult(BaseModel):
+    """Results of all stages of a full run."""
     dataset_name: str
     source_path: str
     cleaned_path: str

@@ -44,6 +44,7 @@ MODEL = "openai-responses:gpt-5.4-nano"
 
 
 def setup_logfire() -> None:
+    """Configure Logfire tracing; data is sent only when a token is set and LOGFIRE_SEND is not 0."""
     logfire_token = os.getenv("LOGFIRE_TOKEN")
     send_to_logfire = (
         False
