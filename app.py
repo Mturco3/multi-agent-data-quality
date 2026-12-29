@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 from datetime import datetime
 from pathlib import Path
 from types import TracebackType
@@ -31,7 +32,7 @@ from src.cleaning.verification import run_verify
 from src.cleaning.application import run_cleaner_application_with_plan
 from src.cleaning.generation import run_cleaner_generation
 from src.core.models import FinalPipelineReport, NarrativeReport
-from src.demo import has_saved_run, is_demo_mode, load_run, saved_cleaned_path
+from src.demo import DATASET_DESCRIPTIONS, REPOSITORY_URL, has_saved_run, is_demo_mode, load_run, saved_cleaned_path
 from src.tools import load_dataset_frame
 from src.validation import (
     build_validation_results,
@@ -70,7 +71,7 @@ CUSTOM_CSS = """
     --paper-deep: #e2eee5;
     --ink: #1a1613;
     --ink-soft: #3a332d;
-    --ink-muted: #8a7f72;
+    --ink-muted: #665d52;
     --accent: #00a651;
     --accent-deep: #007f3d;
     --accent-soft: #35bb72;
@@ -1065,29 +1066,6 @@ details[data-testid="stStatus"] > div,
     margin-bottom: 0.6rem;
 }
 
-/* Sidebar CTA bar */
-.action-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--ink);
-    color: var(--paper);
-    padding: 1rem 1.4rem;
-    margin-bottom: 1.2rem;
-    font-family: 'IBM Plex Mono', monospace;
-}
-.action-bar .label {
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--paper-deep);
-}
-.action-bar .value {
-    font-family: 'Fraunces', serif;
-    font-size: 1.1rem;
-    font-style: italic;
-}
-
 /* Edge ornament */
 .ornament {
     text-align: center;
@@ -1123,6 +1101,22 @@ details[data-testid="stStatus"] > div,
         width: 82px;
         top: 0.7rem;
         right: 0.7rem;
+    }
+}
+
+/* Phones */
+@media (max-width: 640px) {
+    .masthead .title { font-size: 2.1rem; }
+    .masthead .meta { text-align: left; }
+    .reply-corner { display: none; }
+    .stages { grid-template-columns: repeat(2, 1fr); }
+    .stage:nth-child(2n) { border-right: none; }
+    .narrative td:last-child { min-width: 14rem; }
+    .metric-grid { grid-template-columns: repeat(2, 1fr); }
+    .metric:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .narrative table {
+        display: block;
+        overflow-x: auto;
     }
 }
 </style>
@@ -1175,7 +1169,8 @@ def _init_state() -> None:
 
 def _masthead() -> None:
     """Show the page title with the current date."""
-    now = datetime.now().strftime("%d %b %Y | %H:%M").upper()
+    # The clock of the demo server is in another time zone, so the demo shows no time
+    now = "SAVED RESULTS" if is_demo_mode() else datetime.now().strftime("%d %b %Y | %H:%M").upper()
     st.markdown(
         f"""
         <div class="masthead">
@@ -1604,7 +1599,7 @@ def show_saved_run(dataset_path: Path) -> None:
     st.session_state.final_report = saved_run.final_report
     st.session_state.narrative_report = saved_run.narrative_report
     st.session_state.narrative_error = None
-    st.session_state.saved_run_label = f"Saved run of {saved_run.run_date} with {saved_run.model}. No model is called on this page."
+    st.session_state.saved_run_label = f"Saved run of {saved_run.run_date} with {saved_run.model}"
     st.session_state.pipeline_done = True
 
 
@@ -1616,15 +1611,9 @@ def view_upload() -> None:
     """Show the dataset upload and selection, and reset old results when the dataset changes."""
     _section("I", "The Dataset", "select or upload a source csv")
 
-    demo_mode = is_demo_mode()
-    if demo_mode:
-        st.info("University project, not an official NoiPA service. This demo shows saved results of real runs. To clean your own CSV, run the project locally with your OpenAI key.")
-        dataset_hint = "Select one of the two datasets."
-    else:
-        dataset_hint = "Select an existing dataset or upload a new one."
     st.markdown(
         '<div class="lede">This atelier transforms raw CSV files from the Public Administration into '
-        f'refined quality reports. {dataset_hint}</div>',
+        'refined quality reports. Select an existing dataset or upload a new one.</div>',
         unsafe_allow_html=True,
     )
 
@@ -1632,15 +1621,11 @@ def view_upload() -> None:
 
     with col_a:
         st.markdown('<div class="panel-label">Upload</div>', unsafe_allow_html=True)
-        uploaded = None
-        if demo_mode:
-            st.caption("Uploads are turned off in this demo.")
-        else:
-            uploaded = st.file_uploader(
-                "Upload a CSV",
-                type=["csv"],
-                label_visibility="collapsed",
-            )
+        uploaded = st.file_uploader(
+            "Upload a CSV",
+            type=["csv"],
+            label_visibility="collapsed",
+        )
         # Streamlit returns the same upload on every rerun, so only a new one resets the results
         if uploaded is not None and uploaded.file_id != st.session_state.upload_id:
             saved_path = _save_uploaded_file(uploaded)
@@ -1657,8 +1642,6 @@ def view_upload() -> None:
     with col_b:
         st.markdown('<div class="panel-label">Or select an existing dataset</div>', unsafe_allow_html=True)
         datasets = _list_available_datasets()
-        if demo_mode:
-            datasets = [path for path in datasets if has_saved_run(path)]
         if datasets:
             options = {_dataset_label(p): p for p in datasets}
             current = st.session_state.get("dataset_path")
@@ -1686,7 +1669,35 @@ def view_upload() -> None:
         _dataset_preview_panel(st.session_state.dataset_path)
 
 
-def _dataset_preview_panel(path: Path) -> None:
+def view_demo_dataset() -> None:
+    """Let the visitor switch between the saved runs, and show the chosen one at once."""
+    _section("I", "The Dataset", "choose one of the saved runs")
+    st.info(
+        "University project, not an official NoiPA service. These are saved results of real runs, so nothing is uploaded or sent to a model. "
+        f"To clean your own CSV, [run the project locally]({REPOSITORY_URL}#setup)."
+    )
+    datasets = {path.name: path for path in _list_available_datasets() if has_saved_run(path)}
+    if not datasets:
+        st.warning("No saved runs found in the demo/ folder.")
+        return
+    # spesa.csv comes first because it has fewer open issues
+    names = sorted(datasets, reverse=True)
+    choice = st.radio(
+        "Dataset",
+        options=names,
+        captions=[DATASET_DESCRIPTIONS.get(name, "") for name in names],
+        horizontal=True,
+        key="demo_dataset",
+    )
+    dataset_path = datasets[choice]
+    if dataset_path != st.session_state.dataset_path:
+        st.session_state.dataset_path = dataset_path
+        st.session_state.dataset_name = dataset_path.stem
+        show_saved_run(dataset_path)
+    _dataset_preview_panel(dataset_path, preview_open=False)
+
+
+def _dataset_preview_panel(path: Path, preview_open: bool = True) -> None:
     """Show the size and the first rows of a dataset."""
     try:
         df = load_dataset_frame(path, nrows=200)
@@ -1695,31 +1706,14 @@ def _dataset_preview_panel(path: Path) -> None:
         return
     full_rows = sum(1 for _ in open(path, encoding="utf-8", errors="ignore")) - 1
 
-    st.markdown(
-        f"""
-        <div class="action-bar">
-            <div>
-                <div class="label">Selected</div>
-                <div class="value">{path.name}</div>
-            </div>
-            <div>
-                <div class="label">Rows · Columns</div>
-                <div class="value">{full_rows:,} × {len(df.columns)}</div>
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
     _metric_grid([
         _metric("Rows", f"{full_rows:,}"),
         _metric("Columns", str(len(df.columns))),
         _metric("File size", f"{path.stat().st_size / 1024:.1f}", "KB"),
-        _metric("Preview", "200", "rows"),
     ])
 
-    st.markdown('<div class="panel-label">Preview (first 200 rows)</div>', unsafe_allow_html=True)
-    st.dataframe(df, width="stretch", height=340)
+    with st.expander("Raw data (first 200 rows)", expanded=preview_open):
+        st.dataframe(df, width="stretch", height=340)
 
 
 def view_pipeline() -> None:
@@ -1740,6 +1734,12 @@ def view_pipeline() -> None:
     current = st.session_state.current_stage
     prog_ph = st.empty()
     prog_ph.markdown(_progress_markup(pct, n_done, current), unsafe_allow_html=True)
+
+    if is_demo_mode():
+        st.caption(st.session_state.saved_run_label)
+        with st.expander("Stage log"):
+            st.markdown(_stage_log_markup(st.session_state.stage_entries), unsafe_allow_html=True)
+        return
 
     col_run, col_reset = st.columns([3, 1])
     with col_run:
@@ -1767,8 +1767,6 @@ def view_pipeline() -> None:
             run_label = "Pipeline complete ✓"
         elif st.session_state.dataset_path is None:
             run_label = "Select a dataset first"
-        elif is_demo_mode():
-            run_label = "Show saved run"
         else:
             run_label = "Run pipeline"
         run_clicked = st.button(run_label, disabled=disabled, width="stretch", type="primary")
@@ -1782,16 +1780,6 @@ def view_pipeline() -> None:
             st.rerun()
 
     log_container = st.container()
-
-    if is_demo_mode():
-        if run_clicked and st.session_state.dataset_path is not None:
-            show_saved_run(st.session_state.dataset_path)
-            st.rerun()
-        if st.session_state.pipeline_done:
-            log_container.caption(st.session_state.saved_run_label)
-            with log_container.expander("Stage log"):
-                st.markdown(_stage_log_markup(st.session_state.stage_entries), unsafe_allow_html=True)
-        return
 
     if run_clicked and st.session_state.dataset_path is not None and not st.session_state.pipeline_running:
         st.session_state.pipeline_running = True
@@ -1873,6 +1861,15 @@ def view_report() -> None:
         _render_cleaned_dataset(st.session_state.dataset_path)
 
 
+def clean_section_body(heading: str, body: str) -> str:
+    """Remove a repeated section title and make the other titles smaller than it."""
+    lines = body.strip().splitlines()
+    repeated_title = re.compile(rf"#+\s*{re.escape(heading.strip())}(\s+for\s.*)?\s*", re.IGNORECASE)
+    if lines and repeated_title.fullmatch(lines[0]):
+        lines = lines[1:]
+    return "\n".join(re.sub(r"^##?(?=\s)", "###", line) for line in lines).strip()
+
+
 def _render_narrative(narrative: NarrativeReport) -> None:
     """Show the narrative report with its download buttons."""
     st.markdown(
@@ -1886,18 +1883,17 @@ def _render_narrative(narrative: NarrativeReport) -> None:
         unsafe_allow_html=True,
     )
 
-    body_md = []
+    st.markdown('<div class="panel-label">Report sections</div>', unsafe_allow_html=True)
     for section in narrative.sections:
-        body_md.append(f"## {section.heading}\n\n{section.body}")
+        with st.expander(section.heading):
+            st.markdown(
+                f'<div class="narrative">\n\n{clean_section_body(section.heading, section.body)}\n\n</div>',
+                unsafe_allow_html=True,
+            )
     if narrative.recommendations:
-        body_md.append("## Recommendations\n")
-        for i, rec in enumerate(narrative.recommendations, 1):
-            body_md.append(f"{i}. {rec}")
-
-    st.markdown(
-        f'<div class="narrative">\n\n{chr(10).join(body_md)}\n\n</div>',
-        unsafe_allow_html=True,
-    )
+        with st.expander("Recommendations", expanded=True):
+            for number, recommendation in enumerate(narrative.recommendations, 1):
+                st.markdown(f"{number}. {recommendation}")
 
     st.markdown('<div class="ornament">* * *</div>', unsafe_allow_html=True)
 
@@ -2065,7 +2061,10 @@ def main() -> None:
     _init_state()
     _reply_corner_logo()
     _masthead()
-    view_upload()
+    if is_demo_mode():
+        view_demo_dataset()
+    else:
+        view_upload()
     view_pipeline()
     view_report()
 
@@ -2073,7 +2072,7 @@ def main() -> None:
         '<div class="ornament">*</div>'
         '<div style="text-align:center; font-family:IBM Plex Mono,monospace; '
         'font-size:0.68rem; text-transform:uppercase; letter-spacing:0.25em; '
-        'color:var(--ink-muted);">Ministry of Economy and Finance | NoiPA | Data Quality Atelier</div>',
+        'color:var(--ink-muted);">University project | LUISS Guido Carli with Reply</div>',
         unsafe_allow_html=True,
     )
 

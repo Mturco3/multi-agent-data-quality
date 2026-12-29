@@ -1,3 +1,4 @@
 # The page styles are made for a light background
 [theme]
 base = "light"
+primaryColor = "#00a651"

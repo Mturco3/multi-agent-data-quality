@@ -19,6 +19,11 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 DEMO_DIR = PROJECT_DIR / "demo"
 RUN_FILE_NAME = "run.json"
 CLEANED_FILE_NAME = "cleaned.csv"
+REPOSITORY_URL = "https://github.com/Mturco3/multi-agent-data-quality"
+DATASET_DESCRIPTIONS = {
+    "spesa.csv": "Spending by public body and tax type",
+    "attivazioniCessazioni.csv": "Staff activations and terminations by public body"
+}
 
 
 class SavedStage(BaseModel):

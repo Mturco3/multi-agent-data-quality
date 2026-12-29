@@ -77,16 +77,40 @@ def test_demo_shows_every_bundled_dataset(monkeypatch: pytest.MonkeyPatch, datas
     monkeypatch.setenv("OPENAI_API_KEY", "")
     app = AppTest.from_file(APP_PATH, default_timeout=APP_TIMEOUT_SECONDS).run()
     assert not app.get("file_uploader")
-    option = next(label for label in app.selectbox[0].options if label.startswith(dataset_path.name))
-    app.selectbox[0].select(option).run()
-    button = next(button for button in app.button if button.label == "Show saved run")
-    button.click().run()
+    app.radio[0].set_value(dataset_path.name).run()
     assert not app.exception
     assert app.session_state["pipeline_done"]
     assert app.session_state["final_report"] is not None
     assert len(app.session_state["stage_entries"]) == 11
-    assert any("No model is called" in caption.value for caption in app.caption)
+    assert app.session_state["final_report"].dataset_name == dataset_path.stem
+    assert any(caption.value.startswith("Saved run of") for caption in app.caption)
+    assert not any(button.label in ("Run pipeline", "Reset") for button in app.button)
     assert not any("not yet available" in caption.value for caption in app.caption)
+
+
+def test_demo_opens_with_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A visitor sees a finished run without clicking anything."""
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    app = AppTest.from_file(APP_PATH, default_timeout=APP_TIMEOUT_SECONDS).run()
+    assert not app.exception
+    assert app.session_state["pipeline_done"]
+    assert any(expander.label == "Schema Validation" for expander in app.expander)
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("## Anomaly Detection\n\nText\n## Outliers\n#### Small", "Text\n### Outliers\n#### Small"),
+        ("Anomaly Detection found nothing.", "Anomaly Detection found nothing."),
+        ("## Overview\nText", "### Overview\nText"),
+        ("", "")
+    ]
+)
+def test_section_titles_are_not_repeated(monkeypatch: pytest.MonkeyPatch, body: str, expected: str) -> None:
+    """The title is shown once, and the other titles are smaller."""
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    from app import clean_section_body
+    assert clean_section_body("Anomaly Detection", body) == expected
 
 
 def test_app_with_a_key_keeps_the_live_pipeline(monkeypatch: pytest.MonkeyPatch) -> None:
