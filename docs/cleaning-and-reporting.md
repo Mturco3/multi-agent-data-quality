@@ -106,6 +106,8 @@ The application stage **never blanks a real value silently**. If a cleaner retur
 
 A cleaner may change the **format of a number, never the number itself**. `src/cleaning/numbers.py` compares the raw and the cleaned value twice: on the full column before a cleaner is accepted, and again when it is applied. For example, `€25667.3` must become `25667.3`, not `256`. A period without a month, such as `Rata 2024`, is **not given an invented month**. In both cases the original value is kept and reported. Values with several separate numbers, or with more than one possible reading (`1.234`), are not judged.
 
+`NA` is normally a missing value, but in a column of **two-letter codes**, such as Italian provinces, it is a code (Napoli) and is kept.
+
 The model provider can **refuse a prompt**, even a harmless one. A refused prompt is sent once more. If it is refused again, only that column is affected: it keeps its values and is listed as not cleaned or not checked, and the run continues. Only the first step, dtype inference, is essential and stops the run.
 
 ![Cleaning half pipeline: action router, generation path, application ordering, and verification](../images/flow_diagrams/09_cleaning_half_pipeline.gv.png)

@@ -8,6 +8,7 @@ hard-codes paths.
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -23,8 +24,12 @@ def cleaning_cache_dir(path: Path) -> Path:
 
 def generated_cleaner_path(path: Path, column_name: str) -> Path:
     '''Builds the file path of the generated cleaner Python file for one column.'''
-    # Normalize the column name so it becomes a safe and consistent filename
-    return cleaning_cache_dir(path) / "generated_cleaners" / f"{normalized_schema_name(column_name)}.py"
+    file_name = normalized_schema_name(column_name)
+    if file_name != column_name:
+        # 'regione%sede' and 'Regione Sede' normalize to the same name, so a short hash keeps them apart
+        digest = hashlib.sha256(column_name.encode("utf-8")).hexdigest()
+        file_name = f"{file_name}_{digest[:8]}"
+    return cleaning_cache_dir(path) / "generated_cleaners" / f"{file_name}.py"
 #Each generated cleaner needs a stable and safe filename based on its column
 
 def cleaned_dataset_path(path: Path) -> Path:

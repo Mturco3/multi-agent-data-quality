@@ -26,9 +26,8 @@ from src.core.models import (
     FormatConsistencyFinding,
     SchemaColumnEntry,
 )
-from src.tools.common_tools import PromptRefusedError
+from src.tools.common_tools import PromptRefusedError, real_value_mask
 from src.tools import (
-    PLACEHOLDER_TOKENS,
     FormatOutlierExample,
     attach_profile_text,
     build_column_format_facts,
@@ -187,10 +186,8 @@ def _profile_schema_guided_inconsistencies(
     if schema_entry.pandas_dtype not in {"Int64", "Float64"}:
         return None
 
-    # Drop nulls, cast to string, strip whitespace, and exclude known placeholder tokens
-    rendered = df[column_name].dropna().astype(str).str.strip()
-    rendered = rendered[rendered != ""]
-    rendered = rendered[~rendered.str.lower().isin(PLACEHOLDER_TOKENS)]
+    series = df[column_name]
+    rendered = series[real_value_mask(series)].astype(str).str.strip()
 
     # Collect values that do not match the expected numeric pattern
     invalid_values = [

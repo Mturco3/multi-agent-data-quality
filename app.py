@@ -27,6 +27,7 @@ from src.cleaning.verification import run_verify
 from src.cleaning.application import run_cleaner_application_with_plan
 from src.cleaning.generation import run_cleaner_generation
 from src.core.models import FinalPipelineReport
+from src.tools import load_dataset_frame
 from src.validation import (
     build_validation_results,
     run_anomaly_detection,
@@ -1350,7 +1351,7 @@ def _dataset_label(path: Path) -> str:
 
 def _max_parallel_agent_workers(path: Path) -> int:
     try:
-        columns = pd.read_csv(path, nrows=0).columns
+        columns = load_dataset_frame(path, nrows=0).columns
         return max(1, len(columns))
     except Exception:
         return 1
@@ -1631,7 +1632,7 @@ def view_upload() -> None:
 
 def _dataset_preview_panel(path: Path) -> None:
     try:
-        df = pd.read_csv(path, nrows=200)
+        df = load_dataset_frame(path, nrows=200)
     except Exception as exc:
         st.error(f"Cannot read {path.name}: {exc}")
         return
@@ -1957,7 +1958,7 @@ def _render_cleaned_dataset(dataset_path: Path | None) -> None:
         st.caption("Cleaned dataset not yet available.")
         return
     try:
-        df_clean = pd.read_csv(cleaned_path, nrows=500)
+        df_clean = load_dataset_frame(cleaned_path, nrows=500)
     except Exception as exc:
         st.error(str(exc))
         return

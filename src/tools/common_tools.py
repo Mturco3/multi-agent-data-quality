@@ -13,6 +13,7 @@ specialized tool modules small and consistent.
 from __future__ import annotations
 import asyncio
 import base64
+import csv
 import gzip
 import json
 import os
@@ -46,13 +47,28 @@ except ImportError:  # pydantic-ai 0.8.x does not expose this stream event
 
 # Shared Constants
 PLACEHOLDER_TOKENS = ("", "na", "n/a", "null", "none", "-", "--", "unknown", "n.d.", "?", "//")
+CSV_SEPARATORS = (",", ";", "\t", "|")
+# "NA" is a code, not a missing value, in a column of two-letter codes such as Italian provinces
+MIN_DISTINCT_CODES = 5
+MIN_CODE_SHARE = 0.8
 
 
 # Shared Attachment And I/O Helpers
+def has_two_letter_codes(series: pd.Series) -> bool:
+    """Return True for a column of two-letter codes, where 'NA' can be Napoli or Namibia."""
+    rendered = series.dropna().astype(str).str.strip().str.lower()
+    rendered = rendered[~rendered.isin(PLACEHOLDER_TOKENS)]
+    codes = rendered[rendered.str.fullmatch(r"[a-z]{2}")]
+    return codes.nunique() >= MIN_DISTINCT_CODES and len(codes) / len(rendered) >= MIN_CODE_SHARE
+
+
 def real_value_mask(series: pd.Series) -> pd.Series:
     """Return True where a series holds a real value, not a null or a placeholder token."""
     rendered = series.astype("string").str.strip().str.lower()
-    return rendered.notna() & ~rendered.isin(PLACEHOLDER_TOKENS)
+    is_placeholder = rendered.isin(PLACEHOLDER_TOKENS)
+    if has_two_letter_codes(series):
+        is_placeholder &= rendered.ne("na").fillna(True)
+    return rendered.notna() & ~is_placeholder
 
 
 def describe_values(values: pd.Series, limit: int = 5) -> str:
@@ -70,9 +86,45 @@ def attach_profile_text(profile: BaseModel) -> BinaryContent:
     """Serialize a Pydantic model to JSON and attach it as a text document."""
     return attach_text_document(profile.model_dump_json(indent=2))
 
-def load_dataset_frame(path: Path, dtype: str | dict | None = None) -> pd.DataFrame:
-    """Load one CSV dataset into a pandas DataFrame with an optional dtype override."""
-    return pd.read_csv(path, dtype=dtype)
+def detect_csv_format(path: Path) -> dict[str, str]:
+    """Return the pandas options for the encoding, separator and decimal sign of a CSV file."""
+    content = path.read_bytes()
+    try:
+        text = content.decode("utf-8-sig")
+        encoding = "utf-8-sig"
+    except UnicodeDecodeError:
+        # latin-1 can decode every byte, so reading never fails
+        text = content.decode("latin-1")
+        encoding = "cp1252" if can_decode(content, "cp1252") else "latin-1"
+    header = text.partition("\n")[0]
+    widths = {separator: len(next(csv.reader([header], delimiter=separator), [])) for separator in CSV_SEPARATORS}
+    separator = max(widths, key=widths.get)
+    decimal_commas = len(re.findall(r"\d,\d", text))
+    decimal_points = len(re.findall(r"\d\.\d", text))
+    decimal = "," if separator != "," and decimal_commas > decimal_points else "."
+    return {"encoding": encoding, "sep": separator, "decimal": decimal}
+
+
+def can_decode(content: bytes, encoding: str) -> bool:
+    """Return True when the bytes are valid in the given encoding."""
+    try:
+        content.decode(encoding)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
+def load_dataset_frame(path: Path, dtype: type | str | dict | None = None, nrows: int | None = None) -> pd.DataFrame:
+    """Load one CSV dataset, keeping 'NA' where it is a two-letter code."""
+    csv_format = detect_csv_format(path)
+    frame = pd.read_csv(path, dtype=dtype, nrows=nrows, **csv_format)
+    code_columns = [column for column in frame.columns if frame[column].isna().any() and has_two_letter_codes(frame[column])]
+    if code_columns:
+        raw = pd.read_csv(path, dtype=str, keep_default_na=False, nrows=nrows, **csv_format)
+        for column in code_columns:
+            is_code = raw[column].str.strip().eq("NA")
+            frame[column] = frame[column].mask(is_code, raw[column])
+    return frame
 
 
 # Shared Encoding Helpers
@@ -154,9 +206,7 @@ def compute_empty_like_pct(series: pd.Series) -> float:
     """Return the share of rows that are null-like or placeholder-like."""
     if series.empty:
         return 0.0
-    rendered = series.fillna("").astype(str).str.strip().str.lower()
-    empty_like = rendered.isin(PLACEHOLDER_TOKENS)
-    return float((empty_like.mean()) * 100)
+    return float((~real_value_mask(series)).mean() * 100)
 
 def _normalized_pattern(pattern: str | None) -> str:
     """Normalize an optional pattern label for case-insensitive comparisons."""

@@ -116,6 +116,8 @@ def _apply_placeholder_nulls(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame
 
         # Find cells whose normalized text matches one of the detected placeholder tokens
         mask = df[column_name].astype(str).str.strip().str.lower().isin(placeholders)
+        # The examples come from a model, so a real value is never replaced
+        mask &= ~real_value_mask(df[column_name])
         #Count how many cells match
         count = int(mask.sum())
         #If at least one placeholder was found

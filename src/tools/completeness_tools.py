@@ -6,7 +6,7 @@ handed to the completeness analysis agent."""
 
 from __future__ import annotations
 from pydantic import BaseModel, Field
-from src.tools.common_tools import PLACEHOLDER_TOKENS
+from src.tools.common_tools import real_value_mask
 
 
 # --- Data Models ---
@@ -45,37 +45,24 @@ def compute_missing_like_mask(series) -> object:
     Treats true nulls, empty strings, and normalized placeholder tokens as
     equivalent missingness signals for completeness scoring.
     """
-    # Normalize nulls and strings into one lowercase representation so placeholder matching is deterministic.
-    rendered = series.fillna("").astype(str).str.strip().str.lower()
-    return rendered.isin(PLACEHOLDER_TOKENS)
+    return ~real_value_mask(series)
 
 def sample_placeholder_examples(series) -> list[str]:
     """Collect a few distinct raw placeholder spellings from a column.
     Preserves the original rendered token (for example ``"N/A"`` instead of
     ``"n/a"``) so downstream summaries can show concrete evidence from the data.
     """
-    examples: list[str] = []
-    rendered = series.fillna("").astype(str).str.strip()
-    lowered = rendered.str.lower()
-    for original, normalized in zip(rendered, lowered, strict=False):
-        # Keep only values that normalize to one of the configured placeholder tokens.
-        if normalized not in PLACEHOLDER_TOKENS:
-            continue
-        # De-duplicate while preserving first-seen order so examples stay readable.
-        if original not in examples:
-            examples.append(original)
-    return examples
+    placeholders = series[~real_value_mask(series)].astype("string").fillna("").str.strip()
+    # First-seen order keeps the examples readable
+    return placeholders.drop_duplicates().tolist()
 
 def detect_placeholder_values(df) -> list[str]:
     """Return all distinct placeholder spellings found anywhere in the dataset."""
     detected: set[str] = set()
     for column_name in df.columns:
-        rendered = df[column_name].fillna("").astype(str).str.strip()
-        lowered = rendered.str.lower()
-        for original, normalized in zip(rendered, lowered, strict=False):
-            # Ignore empty strings here; they count as missing-like but are not useful as explicit placeholder examples.
-            if normalized in PLACEHOLDER_TOKENS and original != "":
-                detected.add(original)
+        detected.update(sample_placeholder_examples(df[column_name]))
+    # Empty cells are missing too, but they are not useful as an example
+    detected.discard("")
     return sorted(detected, key=str.lower)
 
 

@@ -14,7 +14,7 @@ from typing import Any
 
 import pandas as pd
 
-from src.tools.common_tools import PLACEHOLDER_TOKENS
+from src.tools.common_tools import real_value_mask
 from src.tools.schema_tools import normalized_schema_name
 
 
@@ -146,15 +146,9 @@ def detect_rare_category_candidates(df: pd.DataFrame, schema_columns: list[Any])
         if column.pandas_dtype not in {"string", "object"} or column.string_role in {"free_text", "name", "identifier"}:
             continue
 
-        # Keep only non-null strings
-        rendered = df[column.name].dropna().astype(str).str.strip()
-        rendered = rendered[rendered != ""]
-        if rendered.empty:
-            continue
-
-        # Lowercase
-        normalized = rendered.str.lower()
-        rendered = rendered[~normalized.isin(PLACEHOLDER_TOKENS)]
+        # Keep only real values
+        series = df[column.name]
+        rendered = series[real_value_mask(series)].astype(str).str.strip()
         if rendered.empty:
             continue
 
@@ -235,6 +229,8 @@ def detect_duplicate_like_columns(df: pd.DataFrame, schema_columns: list[Any]) -
     """Detect exact and near-duplicate columns based on normalized row-wise agreement."""
     findings: list[dict[str, Any]] = []
     schema_map = _schema_column_map(schema_columns)
+    normalized = {name: _normalized_series(df, name) for name in df.columns}
+    present = {name: real_value_mask(df[name]) for name in df.columns}
     seen_pairs: set[tuple[str, str]] = set()
 
     for left_index, left_name in enumerate(df.columns):
@@ -248,21 +244,16 @@ def detect_duplicate_like_columns(df: pd.DataFrame, schema_columns: list[Any]) -
             if pair_key in seen_pairs:
                 continue
 
-            left_norm = _normalized_series(df, left_name)
-            right_norm = _normalized_series(df, right_name)
+            left_norm = normalized[left_name]
+            right_norm = normalized[right_name]
             # Compare only rows where both columns contain a real, non-placeholder value.
-            comparable = (
-                left_norm.ne("")
-                & right_norm.ne("")
-                & ~left_norm.isin(PLACEHOLDER_TOKENS)
-                & ~right_norm.isin(PLACEHOLDER_TOKENS)
-            )
+            comparable = present[left_name] & present[right_name]
             comparable_count = int(comparable.sum())
             if comparable_count < 20:
                 continue
 
-            left_present = int((left_norm.ne("") & ~left_norm.isin(PLACEHOLDER_TOKENS)).sum())
-            right_present = int((right_norm.ne("") & ~right_norm.isin(PLACEHOLDER_TOKENS)).sum())
+            left_present = int(present[left_name].sum())
+            right_present = int(present[right_name].sum())
             # Require strong overlap so we do not compare columns that rarely co-occur.
             overlap_share = comparable_count / max(min(left_present, right_present), 1)
             if overlap_share < 0.8:
@@ -334,12 +325,7 @@ def detect_duplicate_semantic_conflicts(df: pd.DataFrame, duplicate_groups: list
 
         left_norm = _normalized_series(df, left)
         right_norm = _normalized_series(df, right)
-        comparable = (
-            left_norm.ne("")
-            & right_norm.ne("")
-            & ~left_norm.isin(PLACEHOLDER_TOKENS)
-            & ~right_norm.isin(PLACEHOLDER_TOKENS)
-        )
+        comparable = real_value_mask(df[left]) & real_value_mask(df[right])
         comparable_count = int(comparable.sum())
         if comparable_count == 0:
             continue

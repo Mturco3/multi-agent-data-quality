@@ -11,10 +11,10 @@ import re
 from pydantic import BaseModel, Field
 
 from src.tools.common_tools import (
-    PLACEHOLDER_TOKENS,
     compute_datetime_parse_pct,
     compute_empty_like_pct,
     compute_numeric_parse_pct,
+    real_value_mask,
     sample_non_null_values,
     value_shape,
 )
@@ -210,11 +210,8 @@ def build_column_format_facts(df, column_name: str) -> ColumnFormatFacts:
     """
     profile = build_column_format_profile(df, column_name)
     series = df[column_name]
-    rendered = series.dropna().astype(str).str.strip()
-    rendered = rendered[rendered != ""]
-    normalized = rendered.str.lower()
     # Placeholder tokens count as missingness, not as evidence of a format family.
-    rendered = rendered[~normalized.isin(PLACEHOLDER_TOKENS)]
+    rendered = series[real_value_mask(series)].astype(str).str.strip()
 
     semantic_hint = infer_format_semantic_hint(column_name)
     machine_format_candidate = False
