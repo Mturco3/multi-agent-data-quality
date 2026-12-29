@@ -31,6 +31,7 @@ from src.cleaning.verification import run_verify
 from src.cleaning.application import run_cleaner_application_with_plan
 from src.cleaning.generation import run_cleaner_generation
 from src.core.models import FinalPipelineReport, NarrativeReport
+from src.demo import has_saved_run, is_demo_mode, load_run, saved_cleaned_path
 from src.tools import load_dataset_frame
 from src.validation import (
     build_validation_results,
@@ -1163,6 +1164,8 @@ def _init_state() -> None:
         "narrative_report": None,
         "narrative_error": None,
         "validation_results": None,
+        "stage_entries": [],
+        "saved_run_label": "",
         "logfire_setup": False,
     }
     for key, value in defaults.items():
@@ -1409,6 +1412,7 @@ def run_full_pipeline(dataset_path: Path, strip_ph: DeltaGenerator, prog_ph: Del
     cleaner_workers = 1
     _render_progress(0, None, strip_ph, prog_ph)
     stage_entries: list[dict[str, object]] = []
+    st.session_state.stage_entries = stage_entries
     log_ph = log_container.empty()
 
     def _render_stage_log() -> None:
@@ -1591,6 +1595,19 @@ def run_full_pipeline(dataset_path: Path, strip_ph: DeltaGenerator, prog_ph: Del
     st.session_state.pipeline_done = True
 
 
+def show_saved_run(dataset_path: Path) -> None:
+    """Load a saved run into the session, as if the pipeline had just finished."""
+    saved_run = load_run(dataset_path)
+    st.session_state.stage_entries = [stage.model_dump() for stage in saved_run.stages]
+    st.session_state.completed_stages = {name for _number, name, _caption in PIPELINE_STAGES}
+    st.session_state.current_stage = None
+    st.session_state.final_report = saved_run.final_report
+    st.session_state.narrative_report = saved_run.narrative_report
+    st.session_state.narrative_error = None
+    st.session_state.saved_run_label = f"Saved run of {saved_run.run_date} with {saved_run.model}. No model is called on this page."
+    st.session_state.pipeline_done = True
+
+
 # ---------------------------------------------------------------------------
 # Views
 # ---------------------------------------------------------------------------
@@ -1599,9 +1616,15 @@ def view_upload() -> None:
     """Show the dataset upload and selection, and reset old results when the dataset changes."""
     _section("I", "The Dataset", "select or upload a source csv")
 
+    demo_mode = is_demo_mode()
+    if demo_mode:
+        st.info("University project, not an official NoiPA service. This demo shows saved results of real runs. To clean your own CSV, run the project locally with your OpenAI key.")
+        dataset_hint = "Select one of the two datasets."
+    else:
+        dataset_hint = "Select an existing dataset or upload a new one."
     st.markdown(
         '<div class="lede">This atelier transforms raw CSV files from the Public Administration into '
-        'refined quality reports. Select an existing dataset or upload a new one.</div>',
+        f'refined quality reports. {dataset_hint}</div>',
         unsafe_allow_html=True,
     )
 
@@ -1609,11 +1632,15 @@ def view_upload() -> None:
 
     with col_a:
         st.markdown('<div class="panel-label">Upload</div>', unsafe_allow_html=True)
-        uploaded = st.file_uploader(
-            "Upload a CSV",
-            type=["csv"],
-            label_visibility="collapsed",
-        )
+        uploaded = None
+        if demo_mode:
+            st.caption("Uploads are turned off in this demo.")
+        else:
+            uploaded = st.file_uploader(
+                "Upload a CSV",
+                type=["csv"],
+                label_visibility="collapsed",
+            )
         # Streamlit returns the same upload on every rerun, so only a new one resets the results
         if uploaded is not None and uploaded.file_id != st.session_state.upload_id:
             saved_path = _save_uploaded_file(uploaded)
@@ -1630,6 +1657,8 @@ def view_upload() -> None:
     with col_b:
         st.markdown('<div class="panel-label">Or select an existing dataset</div>', unsafe_allow_html=True)
         datasets = _list_available_datasets()
+        if demo_mode:
+            datasets = [path for path in datasets if has_saved_run(path)]
         if datasets:
             options = {_dataset_label(p): p for p in datasets}
             current = st.session_state.get("dataset_path")
@@ -1738,6 +1767,8 @@ def view_pipeline() -> None:
             run_label = "Pipeline complete ✓"
         elif st.session_state.dataset_path is None:
             run_label = "Select a dataset first"
+        elif is_demo_mode():
+            run_label = "Show saved run"
         else:
             run_label = "Run pipeline"
         run_clicked = st.button(run_label, disabled=disabled, width="stretch", type="primary")
@@ -1751,6 +1782,16 @@ def view_pipeline() -> None:
             st.rerun()
 
     log_container = st.container()
+
+    if is_demo_mode():
+        if run_clicked and st.session_state.dataset_path is not None:
+            show_saved_run(st.session_state.dataset_path)
+            st.rerun()
+        if st.session_state.pipeline_done:
+            log_container.caption(st.session_state.saved_run_label)
+            with log_container.expander("Stage log"):
+                st.markdown(_stage_log_markup(st.session_state.stage_entries), unsafe_allow_html=True)
+        return
 
     if run_clicked and st.session_state.dataset_path is not None and not st.session_state.pipeline_running:
         st.session_state.pipeline_running = True
@@ -1986,7 +2027,7 @@ def _render_cleaned_dataset(dataset_path: Path | None) -> None:
     if dataset_path is None:
         st.caption("-")
         return
-    cleaned_path = cleaned_dataset_path(dataset_path)
+    cleaned_path = saved_cleaned_path(dataset_path) if is_demo_mode() else cleaned_dataset_path(dataset_path)
     if not cleaned_path.exists():
         st.caption("Cleaned dataset not yet available.")
         return
@@ -2010,7 +2051,7 @@ def _render_cleaned_dataset(dataset_path: Path | None) -> None:
         st.download_button(
             "Download cleaned CSV",
             data=fh.read(),
-            file_name=cleaned_path.name,
+            file_name=f"{dataset_path.stem}.cleaned.csv",
             mime="text/csv",
         )
 

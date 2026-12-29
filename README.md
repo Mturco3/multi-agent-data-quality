@@ -78,6 +78,8 @@ python -m streamlit run app.py
 
 Open the local URL printed in the terminal, select or upload a CSV, and run the pipeline. The interface presents the quality report and cleaned output.
 
+Without an OpenAI key the app opens as a demo: it shows the saved runs in `demo/` for the two included datasets, with uploads disabled and no model calls. `scripts/save_demo_run.py` creates these saved runs from a real, paid run.
+
 <details>
 <summary>Dataset locations and saved results</summary>
 

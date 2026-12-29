@@ -67,6 +67,7 @@ def setup_logfire() -> None:
 
 schema_summary_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="schema-summary",
     output_type=PromptedOutput(SchemaSummaryOutput),
     retries=4,
@@ -90,6 +91,7 @@ schema_summary_agent = Agent(
 
 dtype_inference_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="dtype-inference",
     output_type=PromptedOutput(DatasetDtypeInference),
     retries=4,
@@ -189,6 +191,7 @@ dtype_inference_agent = Agent(
 
 completeness_analysis_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="completeness-analysis",
     builtin_tools=[CodeExecutionTool()],
     output_type=PromptedOutput(CompletenessAnalysisReport),
@@ -219,6 +222,7 @@ completeness_analysis_agent = Agent(
 
 format_consistency_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="format-consistency",
     output_type=PromptedOutput(ColumnConsistencyReport),
     retries=4,
@@ -252,6 +256,7 @@ format_consistency_agent = Agent(
 
 anomaly_summary_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="anomaly-summary",
     output_type=PromptedOutput(AnomalySummaryOutput),
     retries=4,
@@ -269,6 +274,7 @@ anomaly_summary_agent = Agent(
 
 cross_column_summary_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="cross-column-summary",
     output_type=PromptedOutput(CrossColumnSummaryOutput),
     retries=4,
@@ -286,6 +292,7 @@ cross_column_summary_agent = Agent(
 
 duplicate_summary_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="duplicate-summary",
     output_type=PromptedOutput(DuplicateSummaryOutput),
     retries=4,
@@ -303,6 +310,7 @@ duplicate_summary_agent = Agent(
 
 column_cleaner_generator_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="column-cleaner-generator",
     builtin_tools=[CodeExecutionTool()],
     output_type=PromptedOutput(ColumnCleanerProgram),
@@ -468,6 +476,7 @@ column_cleaner_generator_agent = Agent(
 
 cleaner_repair_critic_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="cleaner-repair-critic",
     output_type=PromptedOutput(CleanerRepairDiagnosis),
     retries=4,
@@ -544,6 +553,7 @@ cleaner_repair_critic_agent = Agent(
 
 narrative_frontmatter_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="narrative-frontmatter",
     output_type=PromptedOutput(NarrativeFrontMatter),
     retries=4,
@@ -564,6 +574,7 @@ narrative_frontmatter_agent = Agent(
 
 narrative_section_agent = Agent(
     MODEL,
+    defer_model_check=True,
     name="narrative-section",
     output_type=PromptedOutput(NarrativeReportSection),
     retries=4,
