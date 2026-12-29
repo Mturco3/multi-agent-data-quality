@@ -7,6 +7,7 @@ example values from its ``ColumnCleaningRequest`` and returns a list of
     * ``non_self_contained_function`` / ``runtime_exception``
     * ``shadowed_specific_branch``  (static pattern check)
     * ``dominant_value_modified``   (must be identity on valid inputs)
+    * ``numeric_value_changed``     (the number must stay the same)
     * ``outlier_unchanged`` / ``wrong_output_shape``
     * ``not_parseable_as_target_dtype`` / ``not_matching_target_pattern``
 
@@ -24,7 +25,8 @@ import pandas as pd
 from src.core.models import CleanerValidationIssue, ColumnCleanerProgram, ColumnCleaningRequest, ExampleTransformation
 from src.tools import PLACEHOLDER_TOKENS, matches_numeric_schema_pattern, value_shape
 
-from .runtime import load_cleaner_callable
+from .numbers import find_number_problem
+from .runtime import load_cleaner_callable, normalize_scalar
 
 
 def dominant_output_shape(request: ColumnCleaningRequest) -> str | None:
@@ -87,28 +89,16 @@ def matches_request_target_pattern(value: str, request: ColumnCleaningRequest) -
     )
 
 
-def expected_year_only_yyyymm_fallback(value: str, request: ColumnCleaningRequest) -> str | None:
-    """Return the exact YYYY01 fallback required for recoverable year-only YYYYMM inputs."""
-    if not request.enforce_year_only_yyyymm_january:
-        return None
-    stripped = str(value).strip()
-    if re.fullmatch(r"\d{4}", stripped):
-        return f"{stripped}01"
-    match = re.fullmatch(r"[A-Za-z]+\s+(\d{4})", stripped)
-    if match:
-        return f"{match.group(1)}01"
-    return None
-
-
 def _validate_full_column_dry_run(
     cleaner,
     request: ColumnCleaningRequest,
     column_values: pd.Series | None,
 ) -> list[CleanerValidationIssue]:
-    """Dry-run the cleaner on the full target column, skipping null and placeholder values."""
+    """Dry-run the cleaner on the full target column, looking for exceptions and changed numbers."""
     if column_values is None:
         return []
 
+    number_issues: dict[str, CleanerValidationIssue] = {}
     failing_values: list[str] = []
     last_error: Exception | None = None
     for value in column_values:
@@ -118,17 +108,31 @@ def _validate_full_column_dry_run(
         if not rendered or rendered.lower() in PLACEHOLDER_TOKENS:
             continue
         try:
-            cleaner(value)
+            cleaned = normalize_scalar(cleaner(value))
         except Exception as error:
             last_error = error
             if len(failing_values) < 5:
                 failing_values.append(rendered)
+            continue
+        if cleaned is None or rendered in number_issues or len(number_issues) >= 5:
+            continue
+        problem = find_number_problem(rendered, cleaned)
+        if problem is not None:
+            number_issues[rendered] = build_validation_issue(
+                category="numeric_value_changed",
+                severity="high",
+                message=f"Value {rendered!r} was cleaned to {cleaned!r}: {problem}.",
+                input_value=rendered,
+                actual_output=cleaned,
+                expected_behavior="change only the format and keep the same number, or return None when the value is not valid or incomplete."
+            )
 
+    issues = list(number_issues.values())
     if last_error is None:
-        return []
+        return issues
 
     sample_text = ", ".join(repr(value) for value in failing_values)
-    return [
+    return issues + [
         build_validation_issue(
             category="runtime_exception",
             severity="high",
@@ -499,48 +503,16 @@ def validate_generated_cleaner_program(
 
     # Now loop through all inconsistent examples. Inconsistent examples should be normalized into the target format.
     for value in request.example_inconsistent_values:
-        # When the YYYYMM year-only fallback rule is active, the validator enforces
-        # the exact January default rather than relying on prompt text alone.
-        required_year_only_output = expected_year_only_yyyymm_fallback(value, request)
         try:
             cleaned = cleaner(value) #run the cleaner
         except Exception as error:
             #Add a runtime issue
             issues.append(build_runtime_exception_issue(stage_label="Inconsistent example", input_value=value, error=error))
             continue
-        # Year-only recoverable YYYYMM values must not be dropped to null when the
-        # request explicitly activated the January fallback rule.
         if cleaned is None:
-            if required_year_only_output is not None:
-                issues.append(
-                    build_validation_issue(
-                        category="outlier_returned_none",
-                        severity="high",
-                        message=(
-                            f"Inconsistent example {value!r} was mapped to null, but the active YYYYMM year-only rule "
-                            f"requires the exact fallback {required_year_only_output!r}."
-                        ),
-                        input_value=value,
-                        expected_behavior=f"produce the exact fallback value {required_year_only_output!r}.",
-                    )
-                )
             continue
 
         cleaned_str = str(cleaned) #Convert the cleaned output to string
-        if required_year_only_output is not None and cleaned_str != required_year_only_output:
-            issues.append(
-                build_validation_issue(
-                    category="not_matching_target_pattern",
-                    severity="high",
-                    message=(
-                        f"Inconsistent example {value!r} cleaned to {cleaned_str!r}, but the active YYYYMM year-only rule "
-                        f"requires the exact fallback {required_year_only_output!r}."
-                    ),
-                    input_value=value,
-                    actual_output=cleaned_str,
-                    expected_behavior=f"produce the exact fallback value {required_year_only_output!r}.",
-                )
-            )
         # Flag any inconsistent example that was returned unchanged
         if cleaned == value:
             issues.append(

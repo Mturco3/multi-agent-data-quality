@@ -552,7 +552,8 @@ def run_column_cleaner_program(
                 usage_limits=GENERATOR_USAGE_LIMITS,
                 model_settings=model_settings,
             ).output
-        #If the generator exceeded the allowed single code-execution check, raise ValueError( ... ) from error. Raise a clear user-facing error
+            # The host knows the column, so a wrong name from the model does not matter
+            program = program.model_copy(update={"column_name": request.column_name})
         except UsageLimitExceeded as error:
             # The prompt explicitly allows only one code-execution check inside the generator call
             raise ValueError(
@@ -655,7 +656,8 @@ async def run_column_cleaner_program_async(
                 usage_limits=GENERATOR_USAGE_LIMITS,
                 model_settings=model_settings,
             )
-            program = result.output #Extract the program
+            # The host knows the column, so a wrong name from the model does not matter
+            program = result.output.model_copy(update={"column_name": request.column_name})
         except UsageLimitExceeded as error:
             raise ValueError(
                 "Generator exceeded the one-code-execution limit. "

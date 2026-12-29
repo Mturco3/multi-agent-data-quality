@@ -4,7 +4,7 @@
 namespace (``re``, ``datetime``, optional ``dateutil`` / ``dateparser``) and
 returns the callable. ``apply_cleaner_to_series`` iterates a column, collects
 sample updates, and returns a per-column execution report. A real value that a
-cleaner would blank is kept and reported instead.
+cleaner would blank, or whose number it would change, is kept and reported instead.
 """
 
 from __future__ import annotations
@@ -15,6 +15,8 @@ import pandas as pd
 
 from src.core.models import CellUpdate, ColumnCleanerExecutionReport, ColumnCleanerProgram
 from src.tools.common_tools import describe_values, real_value_mask
+
+from .numbers import find_number_problem
 
 
 def normalize_scalar(value: Any) -> str | None:
@@ -100,6 +102,8 @@ def apply_cleaner_to_series(
     # Real values must survive cleaning, so remember where they are
     has_real_value = real_value_mask(series)
     kept_rows: list[Any] = []
+    # Rows whose cleaned number is not the original one, grouped by problem
+    rejected_rows: dict[str, list[Any]] = {}
 
     #Now start the main per-row execution block
     try:
@@ -114,6 +118,12 @@ def apply_cleaner_to_series(
                 # Keep a real value that the cleaner could not convert
                 norm_cleaned = norm_original
                 kept_rows.append(row_index)
+            elif norm_cleaned is not None and has_real_value.at[row_index]:
+                problem = find_number_problem(norm_original, norm_cleaned)
+                if problem is not None:
+                    # Never write a wrong number
+                    norm_cleaned = norm_original
+                    rejected_rows.setdefault(problem, []).append(row_index)
             if norm_original != norm_cleaned:
                 # Count every row whose normalized value changed
                 changed_rows += 1
@@ -144,6 +154,8 @@ def apply_cleaner_to_series(
     unresolved_risks: list[str] = []
     if kept_rows:
         unresolved_risks.append(f"The cleaner could not convert {describe_values(series.loc[kept_rows])}. Kept unchanged for review.")
+    for problem, rows in rejected_rows.items():
+        unresolved_risks.append(f"The cleaner result was rejected because {problem} for {describe_values(series.loc[rows])}. Kept unchanged for review.")
 
     # If the full loop succeeds, return the cleaned series and a successful execution report
     return cleaned, ColumnCleanerExecutionReport(

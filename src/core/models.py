@@ -388,13 +388,6 @@ class ColumnCleaningRequest(BaseModel):
     dominant_shape: str | None = None
     dominant_example_values: list[str] = Field(default_factory=list)
     example_inconsistent_values: list[str] = Field(default_factory=list)
-    enforce_year_only_yyyymm_january: bool = Field(
-        default=False,
-        description=(
-            "When true, recoverable year-only YYYYMM inputs such as 'Rata 2024' must default to January "
-            "during validation and may not be mapped to null."
-        ),
-    )
     suggested_strategy: str
 
 
@@ -433,6 +426,7 @@ VALIDATION_FAILURE_CATEGORY = Literal[
     "runtime_exception",
     "shadowed_specific_branch",
     "dominant_value_modified",
+    "numeric_value_changed",
     "outlier_unchanged",
     "outlier_returned_none",
     "unrecoverable_outlier_not_nulled",

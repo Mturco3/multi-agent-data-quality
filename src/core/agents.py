@@ -347,7 +347,9 @@ column_cleaner_generator_agent = Agent(
         "- suggested_strategy is the authoritative contract â€” implement a handler for every shape group it lists, no exceptions.\n"
         "- Prefer recovery over None: strip prefixes, expand abbreviations, extract embedded numbers. "
         "If a value contains any recoverable information, return it transformed â€” not None.\n"
-        "- For expected_pattern 'YYYYMM', if the input exposes a recoverable 4-digit year but omits month, default the month to '01' rather than returning None, unless the request explicitly says otherwise.\n"
+        "- For expected_pattern 'YYYYMM', if the input contains a year but no month, return None. Never invent a month.\n"
+        "- For numeric targets, change only the format, never the number: keep the sign and all the digits. "
+        "Test long numbers without thousands separators, such as '€25667.3' -> '25667.3'.\n"
         "- If a value is invalid but unrecoverable for the target pattern, return None instead of inventing a best-guess correction.\n"
 
         "OUTPUT FORMAT BY TARGET DTYPE:\n"

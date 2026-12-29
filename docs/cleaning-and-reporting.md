@@ -80,7 +80,6 @@ A **format-consistency finding** is not, by itself, a **sufficient contract for 
     "2024/06/11",
     "GIU 11 2024"
   ],
-  "enforce_year_only_yyyymm_january": false,
   "suggested_strategy": "Datetime output contract:\n- Preserve already-valid dominant timestamps unchanged, for example '2024-03-11T02:01:04.421'.\n- The cleaned output must use that same canonical datetime layout, including the same date order, separator style, time component, and fractional-second precision.\n- For date-only inputs, emit midnight in that same canonical layout.\n- Do not just replace separators blindly. Reorder components explicitly before formatting the final timestamp.\n\nExisting shape notes:\n- '11/01/2024' -> '2024-01-11T00:00:00.000'\n- '24/10/2024' -> '2024-10-24T00:00:00.000'\n- '11-11-24' -> '2024-11-11T00:00:00.000'\n- '2024/06/11' -> '2024-06-11T00:00:00.000'\n- 'GIU 11 2024' -> '2024-06-11T00:00:00.000'"
 }
 ```
@@ -104,6 +103,8 @@ The implementation also contains a **stagnation mechanism** for the generator lo
 Once the **remediation plan** and the **accepted cleaners** are available, the **application stage executes the actions in a specific order**. **Generated cleaners are applied first** while the original column identities are still intact. Placeholder-to-null actions, exact duplicate-column drops, renames, and dtype casts follow in sequence. This ordering is important because an **early rename or cast could interfere with later steps** that still rely on the original structural assumptions.
 
 The application stage **never blanks a real value silently**. If a cleaner returns nothing for a real value, the original value is kept. If a dtype cast cannot read a value, the column keeps its previous type and content. A duplicate column is dropped only when the kept column has a value wherever the dropped one does. Each case is listed in `unresolved_risks` and shown in the Action Ledger of the app.
+
+A cleaner may change the **format of a number, never the number itself**. `src/cleaning/numbers.py` compares the raw and the cleaned value twice: on the full column before a cleaner is accepted, and again when it is applied. For example, `€25667.3` must become `25667.3`, not `256`. A period without a month, such as `Rata 2024`, is **not given an invented month**. In both cases the original value is kept and reported. Values with several separate numbers, or with more than one possible reading (`1.234`), are not judged.
 
 The model provider can **refuse a prompt**, even a harmless one. A refused prompt is sent once more. If it is refused again, only that column is affected: it keeps its values and is listed as not cleaned or not checked, and the run continues. Only the first step, dtype inference, is essential and stops the run.
 
