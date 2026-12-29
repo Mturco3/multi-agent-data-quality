@@ -10,7 +10,7 @@ Provided by **Reply** for the **Machine Learning** group project at **LUISS Guid
 
 **Student team:** Michele Turco, Mattia Sebastiani, Sofia Bruni.
 
-[Explore the documentation](docs/README.md) · [View the presentation](ReplyProject.pdf) · [Run the application](#setup)
+[Open the live demo](https://multi-agent-data-quality.streamlit.app/) · [Explore the documentation](docs/README.md) · [View the presentation](ReplyProject.pdf) · [Run the application](#setup)
 
 ## How it works
 
