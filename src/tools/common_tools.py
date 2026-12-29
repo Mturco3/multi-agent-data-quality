@@ -53,6 +53,7 @@ CSV_SEPARATORS = (",", ";", "\t", "|")
 # "NA" is a code, not a missing value, in a column of two-letter codes such as Italian provinces
 MIN_DISTINCT_CODES = 5
 MIN_CODE_SHARE = 0.8
+ZERO_PADDED_PATTERN = r"0\d+"
 
 
 # Shared Attachment And I/O Helpers
@@ -62,6 +63,20 @@ def has_two_letter_codes(series: pd.Series) -> bool:
     rendered = rendered[~rendered.isin(PLACEHOLDER_TOKENS)]
     codes = rendered[rendered.str.fullmatch(r"[a-z]{2}")]
     return codes.nunique() >= MIN_DISTINCT_CODES and len(codes) / len(rendered) >= MIN_CODE_SHARE
+
+
+def has_zero_padded_codes(series: pd.Series) -> bool:
+    """Return True for a column of codes such as '01' and '11', where the leading zeros are part of the value."""
+    rendered = series.dropna().astype(str).str.strip().str.lower()
+    rendered = rendered[~rendered.isin(PLACEHOLDER_TOKENS)]
+    digits = rendered[rendered.str.fullmatch(r"\d+")]
+    padded = digits[digits.str.fullmatch(ZERO_PADDED_PATTERN)]
+    if padded.empty or len(digits) / len(rendered) < MIN_CODE_SHARE:
+        return False
+    # Months written as '3' and sometimes '03' are not codes: most short numbers must be padded
+    code_width = padded.str.len().mode().iloc[0]
+    unpadded_count = int((digits.str.len() < code_width).sum())
+    return len(padded) / (len(padded) + unpadded_count) >= MIN_CODE_SHARE
 
 
 def real_value_mask(series: pd.Series) -> pd.Series:
@@ -117,7 +132,7 @@ def can_decode(content: bytes, encoding: str) -> bool:
 
 
 def load_dataset_frame(path: Path, dtype: type | str | dict | None = None, nrows: int | None = None) -> pd.DataFrame:
-    """Load one CSV dataset, keeping 'NA' where it is a two-letter code."""
+    """Load one CSV dataset, keeping 'NA' where it is a two-letter code and the zeros of codes such as '01'."""
     csv_format = detect_csv_format(path)
     frame = pd.read_csv(path, dtype=dtype, nrows=nrows, **csv_format)
     code_columns = [column for column in frame.columns if frame[column].isna().any() and has_two_letter_codes(frame[column])]
@@ -126,6 +141,13 @@ def load_dataset_frame(path: Path, dtype: type | str | dict | None = None, nrows
         for column in code_columns:
             is_code = raw[column].str.strip().eq("NA")
             frame[column] = frame[column].mask(is_code, raw[column])
+    number_columns = [column for column in frame.columns if dtype is None and pd.api.types.is_numeric_dtype(frame[column])]
+    if number_columns:
+        # Numbers have already lost their leading zeros, so look at the text of the file
+        raw = pd.read_csv(path, dtype=str, nrows=nrows, **csv_format)
+        for column in number_columns:
+            if has_zero_padded_codes(raw[column]):
+                frame[column] = raw[column]
     return frame
 
 

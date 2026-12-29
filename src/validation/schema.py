@@ -16,6 +16,7 @@ from pathlib import Path
 from src.core.agents import dtype_inference_agent, schema_summary_agent
 from src.core.cache import load_schema_handoff, save_schema_handoff
 from src.core.models import ColumnDtypeInference, DatasetDtypeInference, SchemaColumnEntry, SchemaHandoff, SchemaIssue
+from src.tools.common_tools import has_zero_padded_codes
 from src.tools import (SchemaDuplicateGroup,
     attach_profile_text, attach_text_document,
     build_dataset_profile,build_dtype_inference_text,
@@ -332,6 +333,9 @@ def run_schema_validation(path: Path, reuse_cache: bool = False) -> SchemaHandof
         dtype_col = dtype_map.get(name)
         # Determine the final pandas dtype and roles for this column, based on the agent's inference and the column profile.
         dtype_inference_choice = _normalize_dtype_inference_choice(name, dtype_col, col_profile)
+        if dtype_inference_choice[0] in {"Int64", "Float64"} and has_zero_padded_codes(df[name]):
+            # As numbers, '01' and '1' would be the same code
+            dtype_inference_choice = ("string", None, "identifier", dtype_inference_choice[3], "Kept as text because the codes have leading zeros.")
         columns.append(SchemaColumnEntry(
             name = col_profile.column_name,
             pandas_dtype = dtype_inference_choice[0], # The final pandas dtype to assign to this column, based on the agent's inference and the profile statistics.

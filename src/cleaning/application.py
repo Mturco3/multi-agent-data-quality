@@ -2,7 +2,7 @@
 
 Executes the remediation plan in order: generated column cleaners,
 placeholder-to-null replacements, exact duplicate column drops, schema-driven
-renames, dtype casts, string lowercasing, and exact duplicate row drops.
+renames, dtype casts, letter-case unification, and exact duplicate row drops.
 A real value that a step cannot convert is kept and reported, never blanked.
 Emits a ``CleaningReport`` with one ``ColumnCleanerExecutionReport`` per
 applied cleaner.
@@ -26,12 +26,14 @@ from src.core.models import (
     RemediationPlan,
 )
 from src.tools import gzip_text_to_base64, load_dataset_frame
-from src.tools.common_tools import describe_values, real_value_mask
+from src.tools.common_tools import describe_values, has_zero_padded_codes, real_value_mask
 
 from .paths import cleaned_dataset_path, cleaning_cache_dir, load_cleaner_manifest, save_cleaner_manifest
 from .runtime import apply_cleaner_to_series
 
 CASTABLE_DTYPES = ("datetime64[ns]", "Int64", "Float64", "boolean", "string")
+# Case can carry meaning in these columns, so their text is never changed
+CASE_SENSITIVE_ROLES = ("identifier", "name", "free_text")
 
 
 def _apply_column_renames(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict[str, str]]:
@@ -162,7 +164,7 @@ def _convert_series(series: pd.Series, target: str) -> pd.Series:
     return numeric.astype("Int64")
 
 
-def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict[str, str], list[str]]:
+def _apply_dtype_casts(df: pd.DataFrame, path: Path, rename_map: dict[str, str]) -> tuple[pd.DataFrame, dict[str, str], list[str]]:
     #it returns the updated dataframe, the cast result for each column and the risks to report
     '''Casts columns to the schema-inferred dtypes, leaving a column unchanged when a real value would be lost.'''
     try:
@@ -173,14 +175,6 @@ def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict
         print("  schema cache not found - skipping dtype casts.", file=sys.stderr)
         return df, {}, []
 
-    # Rebuild the rename map so schema entries can be matched to the current dataframe column names
-    rename_map = {
-        #Map each original name to its suggested name
-        column.name: column.rename_suggestion
-        for column in handoff.columns
-        #Keep only renamed columns
-        if not column.naming_valid and column.rename_suggestion
-    }
     #Create a dictionary that will map current dataframe column names to schema entries
     schema_by_current: dict[str, Any] = {}
     for column in handoff.columns:
@@ -204,6 +198,11 @@ def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict
             cast_results[column_name] = "not_needed"
             continue
         original = df[column_name]
+        if target in ("Int64", "Float64") and has_zero_padded_codes(original):
+            # As a number, '01' would become '1'
+            print(f"  '{column_name}' kept as text: its codes have leading zeros", file=sys.stderr)
+            cast_results[column_name] = "not_needed"
+            continue
         try:
             converted = _convert_series(original, target)
         except (TypeError, ValueError, OverflowError) as error:
@@ -231,61 +230,55 @@ def _apply_dtype_casts(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, dict
     return df, cast_results, unresolved_risks
 
 
-def _apply_string_lowercasing(df: pd.DataFrame, path: Path) -> tuple[pd.DataFrame, int, dict[str, int]]:
-    #It returns the updated dataframe, the total number of changed values and a dictionary of changed counts by column
-    '''Lowercases values in schema-declared string columns and reports how many changed.'''
+def _unify_letter_case(series: pd.Series) -> pd.Series:
+    '''Writes values that differ only by capitals in their most common spelling.'''
+    spellings = series.dropna().value_counts().rename_axis("spelling").reset_index(name="rows")
+    spellings["key"] = spellings["spelling"].str.lower()
+    # Equal counts are ordered by spelling, so the result is always the same
+    spellings = spellings.sort_values(["rows", "spelling"], ascending=[False, True])
+    most_common = spellings.drop_duplicates("key").set_index("key")["spelling"]
+    return series.str.lower().map(most_common).astype(series.dtype)
+
+
+def _apply_letter_case_unification(df: pd.DataFrame, path: Path, rename_map: dict[str, str]) -> tuple[pd.DataFrame, dict[str, int]]:
+    '''Unifies the capitals of categorical columns and returns the number of changed values per column.'''
     try:
-        # Load schema information so only intended string columns are normalized
         handoff = load_schema_handoff(path)
     except FileNotFoundError:
-        # If schema metadata is missing, this lowercasing step is skipped
-        print("  schema cache not found - skipping string lowercasing.", file=sys.stderr)
-        return df, 0, {}
+        print("  schema cache not found - skipping letter-case unification.", file=sys.stderr)
+        return df, {}
 
-    # Rebuild the rename map so the function works with the dataframe's current column names
-    rename_map = {
-        #Map original names to renamed versions
-        column.name: column.rename_suggestion
-        for column in handoff.columns
-        #Keep only renamed columns
-        if not column.naming_valid and column.rename_suggestion
-    }
-    #Start building the list of string columns
-    string_columns = [
-        #Use the current column name after rename if needed
-        rename_map.get(column.name, column.name)
-        for column in handoff.columns
-        #Keep only columns whose target dtype is string
-        if column.pandas_dtype == "string"
-    ]
-
-    # Track total changed values and a per-column count for reporting
-    total_changed = 0
     changed_by_column: dict[str, int] = {}
-    for column_name in string_columns:
-        #Skip columns that are not in the dataframe
-        if column_name not in df.columns:
+    for column in handoff.columns:
+        column_name = rename_map.get(column.name, column.name)
+        if column.pandas_dtype != "string" or column.string_role in CASE_SENSITIVE_ROLES or column_name not in df.columns:
             continue
-        #Get the current column series
-        series = df[column_name]
-        # Create a lowercased version of the series 
-        lowered = series.str.lower()
-        # Count only values that were non-null and actually changed after lowercasing
-        changed_mask = series.notna() & lowered.notna() & series.ne(lowered)
-        changed_count = int(changed_mask.sum())
-        #if nothing changes skip the column
-        if changed_count <= 0:
+        series = df[column_name].astype("string")
+        unified = _unify_letter_case(series)
+        changed_count = int(series.ne(unified).fillna(False).sum())
+        if changed_count == 0:
             continue
-
-        # Replace the column with the normalized lowercased version
-        df[column_name] = lowered
-        total_changed += changed_count
-        #Store the count for this column
+        df[column_name] = unified
         changed_by_column[column_name] = changed_count
-        #Log how many values were lowercased
-        print(f"  '{column_name}': {changed_count} string values lowercased", file=sys.stderr)
-    #Return the updated dataframe and stats
-    return df, total_changed, changed_by_column
+        print(f"  '{column_name}': {changed_count} values written in their most common spelling", file=sys.stderr)
+    return df, changed_by_column
+
+
+def _build_letter_case_action(column_name: str, changed_count: int) -> RemediationAction:
+    '''Describes one letter-case change, so that it is listed with the other actions.'''
+    return RemediationAction(
+        action_id=f"unify_letter_case__{column_name}",
+        action_type="unify_letter_case",
+        object_type="column",
+        target={"column_name": column_name},
+        source_check="cleaner_application",
+        confidence="high",
+        risk_level="low",
+        auto_apply=True,
+        status="applied",
+        reason=f"{changed_count} value(s) differed from the most common spelling only by capital letters.",
+        preview_stats={"changed_rows": changed_count}
+    )
 
 
 def _load_artifact_program(artifact: GeneratedCleanerArtifact) -> ColumnCleanerProgram | None:
@@ -588,7 +581,7 @@ def run_cleaner_application_with_plan(
     print("\n[apply] step 5 - dtype casting (from schema cache)", file=sys.stderr)
     _emit("step 5 — casting dtypes")
     # Cast columns into their target dtypes using schema metadata
-    df, cast_results, cast_risks = _apply_dtype_casts(df, path)
+    df, cast_results, cast_risks = _apply_dtype_casts(df, path, rename_map)
     unresolved_risks.extend(cast_risks)
     #Count how many casts were actually applied
     _applied_casts = sum(1 for s in cast_results.values() if s == "applied")
@@ -604,16 +597,14 @@ def run_cleaner_application_with_plan(
         action.status = status
 
     #Start step 6 logging
-    print("\n[apply] step 6 - lowercase string columns", file=sys.stderr)
-    _emit("step 6 — lowercasing string columns")
-    # Lowercase string columns as a final text-normalization pass
-    df, lowercased_total, lowercased_by_column = _apply_string_lowercasing(df, path)
-    if lowercased_total:
-        #Send a short lowercasing summary if it was applied
-        _emit(
-            f"  lowercased {lowercased_total} string value{'s' if lowercased_total != 1 else ''} "
-            f"across {len(lowercased_by_column)} column{'s' if len(lowercased_by_column) != 1 else ''}"
-        )
+    print("\n[apply] step 6 - unify letter case", file=sys.stderr)
+    _emit("step 6 — unifying letter case")
+    df, case_changes = _apply_letter_case_unification(df, path, rename_map)
+    case_changes_total = sum(case_changes.values())
+    if case_changes:
+        _emit(f"  {case_changes_total} value(s) in {len(case_changes)} column(s) written in their most common spelling")
+    for column_name, changed_count in case_changes.items():
+        actions.append(_build_letter_case_action(column_name, changed_count))
 
     #Start step 7 logging
     print("\n[apply] step 7 - exact duplicate row drops (from remediation plan)", file=sys.stderr)
@@ -654,7 +645,7 @@ def run_cleaner_application_with_plan(
         cleaned_csv_gzip_base64=gzip_text_to_base64(df.to_csv(index=False)),
         summary=(
             f"Applied {len(applied_artifacts)} format cleaners, replaced {total_replaced} placeholder values, "
-            f"renamed {len(rename_map)} columns, cast dtypes, lowercased {lowercased_total} string values, "
+            f"renamed {len(rename_map)} columns, cast dtypes, unified the capitals of {case_changes_total} values, "
             f"and dropped {dropped_duplicate_rows} exact duplicate row(s). "
             f"Cleaned dataset saved to `{cleaned_path.as_posix()}`."
         ),

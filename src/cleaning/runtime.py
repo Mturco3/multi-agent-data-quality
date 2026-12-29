@@ -9,12 +9,13 @@ cleaner would blank, or whose number it would change, is kept and reported inste
 
 from __future__ import annotations
 
+import re
 from typing import Any, Callable
 
 import pandas as pd
 
 from src.core.models import CellUpdate, ColumnCleanerExecutionReport, ColumnCleanerProgram
-from src.tools.common_tools import describe_values, real_value_mask
+from src.tools.common_tools import ZERO_PADDED_PATTERN, describe_values, has_zero_padded_codes, real_value_mask
 
 from .numbers import find_number_problem
 
@@ -72,6 +73,14 @@ def load_cleaner_callable(program: ColumnCleanerProgram) -> Callable[[object], o
     return cleaner
 
 
+def loses_leading_zeros(original: str, cleaned: str) -> bool:
+    '''Tells whether a code such as '01' became a shorter number such as '1'.'''
+    code = original.strip()
+    if not re.fullmatch(ZERO_PADDED_PATTERN, code):
+        return False
+    return len(cleaned.strip()) < len(code) and cleaned.strip() == (code.lstrip("0") or "0")
+
+
 def apply_cleaner_to_series(
     series: pd.Series, #This is the dataframe column to clean
     program: ColumnCleanerProgram, #This is the generated cleaner program containing function name and Python code
@@ -101,6 +110,7 @@ def apply_cleaner_to_series(
     changed_rows = 0
     # Real values must survive cleaning, so remember where they are
     has_real_value = real_value_mask(series)
+    has_codes = has_zero_padded_codes(series)
     kept_rows: list[Any] = []
     # Rows whose cleaned number is not the original one, grouped by problem
     rejected_rows: dict[str, list[Any]] = {}
@@ -120,6 +130,8 @@ def apply_cleaner_to_series(
                 kept_rows.append(row_index)
             elif norm_cleaned is not None and has_real_value.at[row_index]:
                 problem = find_number_problem(norm_original, norm_cleaned)
+                if problem is None and has_codes and loses_leading_zeros(norm_original, norm_cleaned):
+                    problem = "the leading zeros are missing"
                 if problem is not None:
                     # Never write a wrong number
                     norm_cleaned = norm_original

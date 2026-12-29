@@ -303,6 +303,7 @@ REMEDIATION_ACTION_TYPE = Literal[
     "drop_exact_duplicate_column",
     "drop_exact_duplicate_rows",
     "cast_dtype",
+    "unify_letter_case",
     "manual_review",
     "report_only",
     "drop_rows_candidate",
