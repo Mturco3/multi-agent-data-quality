@@ -1,7 +1,7 @@
 {
   "dataset_file": "attivazioniCessazioni.csv",
   "model": "gpt-5.4-nano",
-  "run_date": "2026-12-29",
+  "run_date": "2026-12-30",
   "stages": [
     {
       "title": "SCHEMA",
@@ -42,7 +42,7 @@
       "caption": "semantic conflict detection",
       "status": "done",
       "lines": [
-        "8 cross-column findings."
+        "9 cross-column findings."
       ]
     },
     {
@@ -58,7 +58,7 @@
       "caption": "mapping findings to concrete actions",
       "status": "done",
       "lines": [
-        "140 remediation actions planned."
+        "141 remediation actions planned."
       ]
     },
     {
@@ -84,43 +84,29 @@
         "  ✗ attempt 2 failed: Inconsistent example '-1' was returned unchanged",
         "  → critic reviewing 6 issues",
         "  · attempt 3/10",
-        "  ✗ attempt 3 failed: Inconsistent example '-1' cleaned to '-1,0', which is not parseable as Int64",
-        "  → critic reviewing 3 issues",
+        "  ✗ attempt 3 failed: Inconsistent example '0 unità' cleaned to '0,0', which is not parseable as Int64",
+        "  → critic reviewing 93 issues",
         "  · attempt 4/10",
         "  ✗ attempt 4 failed: Inconsistent example '-1' was returned unchanged",
         "  → critic reviewing 6 issues",
         "  · attempt 5/10",
         "  ✗ attempt 5 failed: Inconsistent example '-1' cleaned to '-1,0', which is not parseable as Int64",
         "  → critic reviewing 3 issues",
-        "  · attempt 6/10",
-        "  ✗ attempt 6 failed: Inconsistent example '-1' was returned unchanged",
-        "  → critic reviewing 6 issues",
-        "  · attempt 7/10",
-        "  ✗ attempt 7 failed: Inconsistent example '-1' cleaned to '-1,0', which is not parseable as Int64",
-        "  → critic reviewing 3 issues",
-        "  · attempt 8/10",
-        "  ✗ attempt 8 failed: Inconsistent example '-1' was returned unchanged",
-        "  → critic reviewing 6 issues",
-        "  · attempt 9/10",
-        "  ✗ attempt 9 failed: Inconsistent example '0 unità' cleaned to '0,0', which is not parseable as Int64",
-        "  → critic reviewing 27 issues",
-        "  · attempt 10/10",
-        "  ✗ attempt 10 failed: Inconsistent example '-1' was returned unchanged",
-        "  ✗ 'attivazioni' failed: Cleaner generation failed local validation for column 'attivazioni' after 10 attempts:\n- Inconsistent example '-1' was r",
+        "  ✗ 'attivazioni' failed: Cleaner generation stopped for column 'attivazioni' because the critic advised against retrying: The cleaner appends an ",
         "[4/6] 'cessazioni' — 60 outlier examples",
         "  · attempt 1/10",
-        "  ✗ attempt 1 failed: Inconsistent example '1,0' was returned unchanged",
-        "  → critic reviewing 64 issues",
+        "  ✗ attempt 1 failed: Inconsistent example '-1' was returned unchanged",
+        "  → critic reviewing 6 issues",
         "  · attempt 2/10",
-        "  ✗ attempt 2 failed: Inconsistent example '-1' was returned unchanged",
-        "  → critic reviewing 6 issues",
+        "  ✗ attempt 2 failed: Inconsistent example '1,0' was returned unchanged",
+        "  → critic reviewing 61 issues",
         "  · attempt 3/10",
-        "  ✗ attempt 3 failed: Inconsistent example '-1' cleaned to '-1,0', which is not parseable as Int64",
-        "  → critic reviewing 3 issues",
-        "  · attempt 4/10",
-        "  ✗ attempt 4 failed: Inconsistent example '-1' was returned unchanged",
+        "  ✗ attempt 3 failed: Inconsistent example '-1' was returned unchanged",
         "  → critic reviewing 6 issues",
-        "  ✗ 'cessazioni' failed: Cleaner generation stopped for column 'cessazioni' because the critic advised against retrying: The function preserves p",
+        "  · attempt 4/10",
+        "  ✗ attempt 4 failed: Inconsistent example '-1' cleaned to '-1,0', which is not parseable as Int64",
+        "  → critic reviewing 3 issues",
+        "  ✗ 'cessazioni' failed: Cleaner generation stopped for column 'cessazioni' because the critic advised against retrying: The cleaner appends an I",
         "[5/6] 'RATA' — 60 outlier examples",
         "  · attempt 1/10",
         "  ✓ accepted on attempt 1",
@@ -148,12 +134,12 @@
         "step 4 — applying schema renames",
         "  renamed 7 columns",
         "step 5 — casting dtypes",
-        "  11 dtype casts applied",
-        "step 6 — lowercasing string columns",
-        "  lowercased 73466 string values across 6 columns",
+        "  15 dtype casts applied",
+        "step 6 — unifying letter case",
+        "  648 value(s) in 1 column(s) written in their most common spelling",
         "step 7 — dropping exact duplicate rows",
         "  dropped 67 exact duplicate row(s)",
-        "96 actions applied to dataset."
+        "101 actions applied to dataset."
       ]
     },
     {
@@ -187,7 +173,7 @@
       "completeness_columns_with_missing": 10,
       "consistency_findings": 6,
       "anomaly_findings": 0,
-      "cross_column_findings": 8,
+      "cross_column_findings": 9,
       "duplicate_groups": 90
     },
     "applied_actions": [
@@ -215,6 +201,24 @@
         "object_type": "column",
         "target": {
           "column_name": "anno",
+          "target_dtype": "Int64"
+        },
+        "source_check": "schema_validation",
+        "confidence": "high",
+        "risk_level": "low",
+        "auto_apply": true,
+        "status": "applied",
+        "reason": "Cast the column to inferred dtype Int64.",
+        "preview_stats": {
+          "non_null_rows": 20102
+        }
+      },
+      {
+        "action_id": "cast_dtype__codice_ente_2__int64",
+        "action_type": "cast_dtype",
+        "object_type": "column",
+        "target": {
+          "column_name": "codice_ente_2",
           "target_dtype": "Int64"
         },
         "source_check": "schema_validation",
@@ -336,6 +340,24 @@
         }
       },
       {
+        "action_id": "cast_dtype__provincia_sede_2__string",
+        "action_type": "cast_dtype",
+        "object_type": "column",
+        "target": {
+          "column_name": "provincia_sede_2",
+          "target_dtype": "string"
+        },
+        "source_check": "schema_validation",
+        "confidence": "high",
+        "risk_level": "low",
+        "auto_apply": true,
+        "status": "applied",
+        "reason": "Cast the column to inferred dtype string.",
+        "preview_stats": {
+          "non_null_rows": 20102
+        }
+      },
+      {
         "action_id": "cast_dtype__provincia_sede__string",
         "action_type": "cast_dtype",
         "object_type": "column",
@@ -387,6 +409,42 @@
         "reason": "Cast the column to inferred dtype Int64.",
         "preview_stats": {
           "non_null_rows": 20102
+        }
+      },
+      {
+        "action_id": "cast_dtype__regione_sede_2__string",
+        "action_type": "cast_dtype",
+        "object_type": "column",
+        "target": {
+          "column_name": "regione_sede_2",
+          "target_dtype": "string"
+        },
+        "source_check": "schema_validation",
+        "confidence": "high",
+        "risk_level": "low",
+        "auto_apply": true,
+        "status": "applied",
+        "reason": "Cast the column to inferred dtype string.",
+        "preview_stats": {
+          "non_null_rows": 20102
+        }
+      },
+      {
+        "action_id": "cast_dtype__regione_sede__string",
+        "action_type": "cast_dtype",
+        "object_type": "column",
+        "target": {
+          "column_name": "regione_sede",
+          "target_dtype": "string"
+        },
+        "source_check": "schema_validation",
+        "confidence": "high",
+        "risk_level": "low",
+        "auto_apply": true,
+        "status": "applied",
+        "reason": "Cast the column to inferred dtype string.",
+        "preview_stats": {
+          "non_null_rows": 19726
         }
       },
       {
@@ -4616,14 +4674,14 @@
         "object_type": "column",
         "target": {
           "column_name": "aggregation-time",
-          "expected_pattern": "ISO 8601 timestamp"
+          "expected_pattern": "YYYY-MM-DDTHH:MM:SS.ffffff"
         },
         "source_check": "consistency_validation",
         "confidence": "high",
         "risk_level": "medium",
         "auto_apply": true,
         "status": "applied",
-        "reason": "Generate and apply a cleaner for column 'aggregation-time' targeting pattern 'ISO 8601 timestamp'.",
+        "reason": "Generate and apply a cleaner for column 'aggregation-time' targeting pattern 'YYYY-MM-DDTHH:MM:SS.ffffff'.",
         "preview_stats": {
           "inconsistent_rows": 1607,
           "example_inconsistent_values": [
@@ -4695,14 +4753,14 @@
         "object_type": "column",
         "target": {
           "column_name": "RATA",
-          "expected_pattern": "YYYYMM period key"
+          "expected_pattern": "YYYYMM period key (with occasional month abbreviations)"
         },
         "source_check": "consistency_validation",
         "confidence": "high",
         "risk_level": "medium",
         "auto_apply": true,
         "status": "applied",
-        "reason": "Generate and apply a cleaner for column 'RATA' targeting pattern 'YYYYMM period key'.",
+        "reason": "Generate and apply a cleaner for column 'RATA' targeting pattern 'YYYYMM period key (with occasional month abbreviations)'.",
         "preview_stats": {
           "inconsistent_rows": 802,
           "example_inconsistent_values": [
@@ -5002,6 +5060,23 @@
             "unknown"
           ]
         }
+      },
+      {
+        "action_id": "unify_letter_case__provincia_sede",
+        "action_type": "unify_letter_case",
+        "object_type": "column",
+        "target": {
+          "column_name": "provincia_sede"
+        },
+        "source_check": "cleaner_application",
+        "confidence": "high",
+        "risk_level": "low",
+        "auto_apply": true,
+        "status": "applied",
+        "reason": "648 value(s) differed from the most common spelling only by capital letters.",
+        "preview_stats": {
+          "changed_rows": 648
+        }
       }
     ],
     "proposed_not_applied_actions": [
@@ -5075,24 +5150,6 @@
         "reason": "Cast the column to inferred dtype Int64.",
         "preview_stats": {
           "non_null_rows": 19840
-        }
-      },
-      {
-        "action_id": "cast_dtype__regione_sede__int64",
-        "action_type": "cast_dtype",
-        "object_type": "column",
-        "target": {
-          "column_name": "regione_sede",
-          "target_dtype": "Int64"
-        },
-        "source_check": "schema_validation",
-        "confidence": "high",
-        "risk_level": "low",
-        "auto_apply": true,
-        "status": "proposed_not_applied",
-        "reason": "Cast the column to inferred dtype Int64.",
-        "preview_stats": {
-          "non_null_rows": 19726
         }
       },
       {
@@ -5172,19 +5229,19 @@
         "risk_level": "high",
         "auto_apply": false,
         "status": "proposed_not_applied",
-        "reason": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 9708 of 19377 rows where both values are present (49.90% similarity).",
+        "reason": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 88 of 19377 rows where both values are present (99.55% similarity).",
         "preview_stats": {
-          "affected_rows": 9708,
-          "similarity_pct": 49.9,
+          "affected_rows": 88,
+          "similarity_pct": 99.55,
           "example_row_indices": [
-            0,
-            4,
-            6,
-            9,
-            10,
-            11,
-            12,
-            15
+            278,
+            297,
+            657,
+            825,
+            832,
+            892,
+            995,
+            1030
           ]
         }
       },
@@ -6049,6 +6106,37 @@
         }
       },
       {
+        "action_id": "near_duplicate_columns__regione_sede__regione_sede",
+        "action_type": "manual_review",
+        "object_type": "column_pair",
+        "target": {
+          "columns": [
+            "regione_sede",
+            "regione%sede"
+          ]
+        },
+        "source_check": "cross_column_validation",
+        "confidence": "medium",
+        "risk_level": "medium",
+        "auto_apply": false,
+        "status": "proposed_not_applied",
+        "reason": "Columns 'regione_sede' and 'regione%sede' agree on 19289 of 19377 comparable non-missing rows (99.55% similarity), with 88 mismatches.",
+        "preview_stats": {
+          "affected_rows": 19377,
+          "similarity_pct": 99.55,
+          "example_row_indices": [
+            278,
+            297,
+            657,
+            825,
+            832,
+            892,
+            995,
+            1030
+          ]
+        }
+      },
+      {
         "action_id": "year_month_period_mismatch__anno__mese__rata",
         "action_type": "manual_review",
         "object_type": "column_pair",
@@ -6088,14 +6176,14 @@
         "object_type": "column",
         "target": {
           "column_name": "attivazioni",
-          "expected_pattern": "decimal number with comma as decimal separator"
+          "expected_pattern": "decimal number with Italian decimal comma"
         },
         "source_check": "consistency_validation",
         "confidence": "high",
         "risk_level": "medium",
         "auto_apply": true,
         "status": "failed",
-        "reason": "Generate and apply a cleaner for column 'attivazioni' targeting pattern 'decimal number with comma as decimal separator'.",
+        "reason": "Generate and apply a cleaner for column 'attivazioni' targeting pattern 'decimal number with Italian decimal comma'.",
         "preview_stats": {
           "inconsistent_rows": 414,
           "example_inconsistent_values": [
@@ -6116,14 +6204,14 @@
         "object_type": "column",
         "target": {
           "column_name": "cessazioni",
-          "expected_pattern": "decimal number with comma as decimal separator"
+          "expected_pattern": "decimal number with Italian decimal comma"
         },
         "source_check": "consistency_validation",
         "confidence": "high",
         "risk_level": "medium",
         "auto_apply": true,
         "status": "failed",
-        "reason": "Generate and apply a cleaner for column 'cessazioni' targeting pattern 'decimal number with comma as decimal separator'.",
+        "reason": "Generate and apply a cleaner for column 'cessazioni' targeting pattern 'decimal number with Italian decimal comma'.",
         "preview_stats": {
           "inconsistent_rows": 413,
           "example_inconsistent_values": [
@@ -6140,60 +6228,6 @@
       }
     ],
     "not_needed_actions": [
-      {
-        "action_id": "cast_dtype__codice_ente_2__int64",
-        "action_type": "cast_dtype",
-        "object_type": "column",
-        "target": {
-          "column_name": "codice_ente_2",
-          "target_dtype": "Int64"
-        },
-        "source_check": "schema_validation",
-        "confidence": "high",
-        "risk_level": "low",
-        "auto_apply": true,
-        "status": "not_needed",
-        "reason": "Cast the column to inferred dtype Int64.",
-        "preview_stats": {
-          "non_null_rows": 20102
-        }
-      },
-      {
-        "action_id": "cast_dtype__provincia_sede_2__string",
-        "action_type": "cast_dtype",
-        "object_type": "column",
-        "target": {
-          "column_name": "provincia_sede_2",
-          "target_dtype": "string"
-        },
-        "source_check": "schema_validation",
-        "confidence": "high",
-        "risk_level": "low",
-        "auto_apply": true,
-        "status": "not_needed",
-        "reason": "Cast the column to inferred dtype string.",
-        "preview_stats": {
-          "non_null_rows": 20102
-        }
-      },
-      {
-        "action_id": "cast_dtype__regione_sede_2__int64",
-        "action_type": "cast_dtype",
-        "object_type": "column",
-        "target": {
-          "column_name": "regione_sede_2",
-          "target_dtype": "Int64"
-        },
-        "source_check": "schema_validation",
-        "confidence": "high",
-        "risk_level": "low",
-        "auto_apply": true,
-        "status": "not_needed",
-        "reason": "Cast the column to inferred dtype Int64.",
-        "preview_stats": {
-          "non_null_rows": 20102
-        }
-      },
       {
         "action_id": "replace_placeholders_with_null__fonte_dato",
         "action_type": "replace_placeholders_with_null",
@@ -10556,19 +10590,19 @@
         "risk_level": "high",
         "auto_apply": false,
         "status": "proposed_not_applied",
-        "reason": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 9708 of 19377 rows where both values are present (49.90% similarity).",
+        "reason": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 88 of 19377 rows where both values are present (99.55% similarity).",
         "preview_stats": {
-          "affected_rows": 9708,
-          "similarity_pct": 49.9,
+          "affected_rows": 88,
+          "similarity_pct": 99.55,
           "example_row_indices": [
-            0,
-            4,
-            6,
-            9,
-            10,
-            11,
-            12,
-            15
+            278,
+            297,
+            657,
+            825,
+            832,
+            892,
+            995,
+            1030
           ]
         }
       },
@@ -11433,6 +11467,37 @@
         }
       },
       {
+        "action_id": "near_duplicate_columns__regione_sede__regione_sede",
+        "action_type": "manual_review",
+        "object_type": "column_pair",
+        "target": {
+          "columns": [
+            "regione_sede",
+            "regione%sede"
+          ]
+        },
+        "source_check": "cross_column_validation",
+        "confidence": "medium",
+        "risk_level": "medium",
+        "auto_apply": false,
+        "status": "proposed_not_applied",
+        "reason": "Columns 'regione_sede' and 'regione%sede' agree on 19289 of 19377 comparable non-missing rows (99.55% similarity), with 88 mismatches.",
+        "preview_stats": {
+          "affected_rows": 19377,
+          "similarity_pct": 99.55,
+          "example_row_indices": [
+            278,
+            297,
+            657,
+            825,
+            832,
+            892,
+            995,
+            1030
+          ]
+        }
+      },
+      {
         "action_id": "year_month_period_mismatch__anno__mese__rata",
         "action_type": "manual_review",
         "object_type": "column_pair",
@@ -11465,7 +11530,7 @@
         }
       }
     ],
-    "cleaning_summary": "Applied 4 format cleaners, replaced 2208 placeholder values, renamed 7 columns, cast dtypes, lowercased 73466 string values, and dropped 67 exact duplicate row(s). Cleaned dataset saved to `data/.cleaning_cache/attivazioniCessazioni/attivazioniCessazioni.cleaned.csv`.",
+    "cleaning_summary": "Applied 4 format cleaners, replaced 2208 placeholder values, renamed 7 columns, cast dtypes, unified the capitals of 648 values, and dropped 67 exact duplicate row(s). Cleaned dataset saved to `data/.cleaning_cache/attivazioniCessazioni/attivazioniCessazioni.cleaned.csv`.",
     "verification_summary": "4 resolved (mese, anno, RATA→rata, aggregation-time→aggregation_time); 2 improved",
     "verification_diffs": [
       {
@@ -12418,7 +12483,7 @@
           "unknown"
         ],
         "sparse_candidate": false,
-        "recommended_action": "Targeted review of the 546 missing-like entries; standardize placeholder tokens (e.g., //, -, ?, n.d., unknown, empty string) and verify whether they should be treated as true missing values."
+        "recommended_action": "Targeted review of missing/placeholder values in codice_ente; standardize placeholder tokens (e.g., //, -, ?, n.d., unknown, empty string) to a single representation before downstream use."
       },
       {
         "column_name": "descrizione_ente",
@@ -12433,7 +12498,7 @@
           "unknown"
         ],
         "sparse_candidate": false,
-        "recommended_action": "Targeted review of the 1,094 missing-like entries; normalize placeholder tokens (including empty string) and confirm upstream data entry rules."
+        "recommended_action": "Targeted review of missing/placeholder values in descrizione_ente; normalize placeholder tokens (including empty string) and verify whether blanks should be treated as missing."
       },
       {
         "column_name": "provincia_sede",
@@ -12448,7 +12513,7 @@
           "n.d."
         ],
         "sparse_candidate": false,
-        "recommended_action": "Targeted review of the 907 missing-like entries; normalize placeholder tokens and check for systematic gaps by source."
+        "recommended_action": "Targeted review of missing/placeholder values in provincia_sede; normalize placeholder tokens and empty strings to improve consistency."
       },
       {
         "column_name": "regione_sede",
@@ -12463,7 +12528,7 @@
           "unknown"
         ],
         "sparse_candidate": false,
-        "recommended_action": "Targeted review of the 725 missing-like entries; standardize placeholder tokens and validate whether empty strings should be converted to null."
+        "recommended_action": "Targeted review of missing/placeholder values in regione_sede; standardize placeholder tokens to reduce ambiguity."
       },
       {
         "column_name": "attivazioni",
@@ -12473,7 +12538,7 @@
           "N.D."
         ],
         "sparse_candidate": false,
-        "recommended_action": "Review the 195 missing-like values; standardize placeholder token 'N.D.' (and ensure consistent casing) and decide whether it represents missing data."
+        "recommended_action": "Review rows where attivazioni is 'N.D.'; confirm whether 'N.D.' is a true missing indicator and standardize it consistently across related fields."
       },
       {
         "column_name": "cessazioni",
@@ -12483,7 +12548,7 @@
           "N.D."
         ],
         "sparse_candidate": false,
-        "recommended_action": "Review the 195 missing-like values; standardize placeholder token 'N.D.' (and ensure consistent casing) and decide whether it represents missing data."
+        "recommended_action": "Review rows where cessazioni is 'N.D.'; confirm whether 'N.D.' is a true missing indicator and standardize it consistently across related fields."
       },
       {
         "column_name": "RATA",
@@ -12509,7 +12574,7 @@
           ""
         ],
         "sparse_candidate": false,
-        "recommended_action": "Targeted review of the 5,086 missing-like entries; investigate why only 4 distinct non-null values exist and normalize empty-string placeholders to null."
+        "recommended_action": "Investigate qualifica missingness (25.3%); normalize empty-string placeholders and assess whether upstream extraction failed or whether blanks are valid/expected."
       },
       {
         "column_name": "note",
@@ -12519,7 +12584,7 @@
           ""
         ],
         "sparse_candidate": true,
-        "recommended_action": "Investigate or consider removal due to sparsity"
+        "recommended_action": "Investigate or consider removal due to sparsity (only ~1.5% non-missing); if kept, define a clear missing/placeholder policy for note."
       },
       {
         "column_name": "fonte_dato",
@@ -12529,7 +12594,7 @@
           ""
         ],
         "sparse_candidate": true,
-        "recommended_action": "Investigate or consider removal due to sparsity"
+        "recommended_action": "Investigate or consider removal due to sparsity (only ~0.8% non-missing); if kept, trace upstream source for why almost all values are blank."
       },
       {
         "column_name": "Provincia Sede",
@@ -12571,7 +12636,7 @@
           "N.D."
         ],
         "sparse_candidate": false,
-        "recommended_action": "Review the 195 missing-like values; standardize placeholder token 'N.D.' and ensure consistent column naming/meaning (note the space in the column name)."
+        "recommended_action": "Review rows where 'att ivazioni' is 'N.D.'; confirm whether this is the same semantic field as attivazioni and standardize placeholder handling across both."
       }
     ],
     "anomaly_findings": [],
@@ -12622,6 +12687,28 @@
       },
       {
         "columns": [
+          "regione_sede",
+          "regione%sede"
+        ],
+        "check_type": "near_duplicate_columns",
+        "severity": "medium",
+        "affected_rows": 19377,
+        "example_row_indices": [
+          278,
+          297,
+          657,
+          825,
+          832,
+          892,
+          995,
+          1030
+        ],
+        "similarity_pct": 99.55,
+        "evidence": "Columns 'regione_sede' and 'regione%sede' agree on 19289 of 19377 comparable non-missing rows (99.55% similarity), with 88 mismatches.",
+        "suggested_action": "Review the mismatching rows to decide whether one column is a stale copy, a lightly diverged duplicate, or a distinct field."
+      },
+      {
+        "columns": [
           "provincia_sede",
           "Provincia Sede"
         ],
@@ -12666,28 +12753,6 @@
       },
       {
         "columns": [
-          "regione_sede",
-          "regione%sede"
-        ],
-        "check_type": "duplicate_semantic_conflict",
-        "severity": "high",
-        "affected_rows": 9708,
-        "example_row_indices": [
-          0,
-          4,
-          6,
-          9,
-          10,
-          11,
-          12,
-          15
-        ],
-        "similarity_pct": 49.9,
-        "evidence": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 9708 of 19377 rows where both values are present (49.90% similarity).",
-        "suggested_action": "Review whether one column should override the other, whether they need reconciliation rules, or whether both must be preserved separately."
-      },
-      {
-        "columns": [
           "anno",
           "mese",
           "RATA"
@@ -12729,6 +12794,28 @@
         ],
         "similarity_pct": 99.44,
         "evidence": "Columns 'provincia_sede' and 'Provincia Sede' normalize to the same schema name but disagree on 107 of 19195 rows where both values are present (99.44% similarity).",
+        "suggested_action": "Review whether one column should override the other, whether they need reconciliation rules, or whether both must be preserved separately."
+      },
+      {
+        "columns": [
+          "regione_sede",
+          "regione%sede"
+        ],
+        "check_type": "duplicate_semantic_conflict",
+        "severity": "high",
+        "affected_rows": 88,
+        "example_row_indices": [
+          278,
+          297,
+          657,
+          825,
+          832,
+          892,
+          995,
+          1030
+        ],
+        "similarity_pct": 99.55,
+        "evidence": "Columns 'regione_sede' and 'regione%sede' normalize to the same schema name but disagree on 88 of 19377 rows where both values are present (99.55% similarity).",
         "suggested_action": "Review whether one column should override the other, whether they need reconciliation rules, or whether both must be preserved separately."
       },
       {
@@ -15116,64 +15203,63 @@
       "attivazioni: no cleaner could be generated. Format issues are still there.",
       "cessazioni: no cleaner could be generated. Format issues are still there.",
       "codice_ente: not cast to Int64 because it cannot read 57 value(s), for example ['ND']. Column kept unchanged for review.",
-      "regione_sede: not cast to Int64 because it cannot read 83 value(s), for example ['ND', 'IT', 'RR']. Column kept unchanged for review.",
       "attivazioni: not cast to Int64 because it cannot read 407 value(s), for example ['6,0', '0 unità', '2 unità', '0,0', '4 unità']. Column kept unchanged for review.",
       "cessazioni: not cast to Int64 because it cannot read 406 value(s), for example ['1 unità', '2,0', '1,0', '18 unità', '3,0']. Column kept unchanged for review.",
       "att_ivazioni: not cast to Int64 because it cannot read 408 value(s), for example ['6,0', '0 unità', '2 unità', '0,0', '4 unità']. Column kept unchanged for review."
     ],
-    "summary": "Validation found 127 section-level findings/signals. Applied 96 remediation actions, left 36 proposed without auto-apply, recorded 2 failed actions, and dropped 67 exact duplicate row(s)."
+    "summary": "Validation found 128 section-level findings/signals. Applied 101 remediation actions, left 36 proposed without auto-apply, recorded 2 failed actions, and dropped 67 exact duplicate row(s)."
   },
   "narrative_report": {
     "title": "Quality Report: attivazioniCessazioni",
-    "executive_summary": "The dataset attivazioniCessazioni contains 20,035 cleaned rows and underwent a structured data quality validation and remediation cycle. Overall, the quality posture is mixed: a substantial portion of issues was addressed through automated cleaners, but several format and type-conversion risks remain unresolved. Validation identified 127 section-level findings/signals across schema issues, completeness gaps, consistency problems, cross-column issues, and duplicate detection. Schema issues were detected in 13 areas, and 10 columns showed missingness that required attention. Consistency findings totaled 6, while cross-column findings totaled 8, indicating relationships between fields that may still require review. No anomaly findings were reported and anomaly findings count is 0, suggesting no detected outlier patterns at the anomaly-check stage. Duplicate handling was significant, with 90 duplicate groups identified and 67 exact duplicate row(s) dropped as part of the overall remediation. In total, 96 remediation actions were applied, 36 actions were deferred for later handling, and 2 actions failed, with 6 not needed and 4 generated cleaners. Verification results show 4 resolved items (mese, anno, RATA→rata, aggregation-time→aggregation_time) and 2 improved items, confirming measurable progress from the applied actions. Residual risk remains concentrated in unresolved conversion and format issues, including inability to convert certain mese values, persistent format problems in attivazioni and cessazioni, and multiple numeric casting failures for codice_ente, regione_sede, attivazioni, cessazioni, and att_ivazioni due to unreadable values such as ND and unit-formatted strings.",
+    "executive_summary": "The dataset attivazioniCessazioni contains 20,035 cleaned rows and underwent a structured quality validation process. Overall, the quality posture is mixed: many issues were remediated through automated cleaners, but several format and casting risks remain unresolved. Validation identified 128 section-level findings/signals across schema issues, completeness gaps, consistency problems, cross-column issues, and duplicate detection. By category, schema issues were present (13), completeness issues affected 10 columns, and consistency findings were detected (6). Cross-column findings were also observed (9), while anomaly findings were zero and no anomaly-specific remediation was required. Duplicate detection identified 90 duplicate groups, and 67 exact duplicate row(s) were dropped as part of the remediation. In total, 101 remediation actions were applied, 36 actions were deferred without auto-apply, and 2 actions failed; 3 actions were marked as not needed. Verification results show 4 items resolved (mese, anno, RATA→rata, aggregation-time→aggregation_time) and 2 items improved, indicating that some transformations successfully reduced quality defects. Residual risk remains concentrated in month conversion and multiple numeric casting failures, including attivazioni, cessazioni, and related numeric fields, where cleaners could not be generated or could not convert all values. The remaining risks should be treated as medium-to-high operational risk for downstream analytics until the unresolved format and casting issues are reviewed and corrected.",
     "sections": [
       {
         "heading": "Dataset Overview",
-        "body": "The dataset attivazioniCessazioni contains 20,035 cleaned rows and represents the consolidated activations and cessations data after initial cleaning. The overall data quality posture is best characterized as generally usable but requiring targeted remediation: validation produced 127 section-level findings/signals, indicating that while the majority of records conform to expectations, a meaningful subset exhibits schema, completeness, consistency, and cross-column issues.\n\nFrom the validation summary counts, the most notable signals are schema_issues at 13, completeness_columns_with_missing at 10, and consistency_findings at 6. Cross_column_findings are also present at 8, reflecting cases where relationships between fields do not fully align with the dataset rules. There are no anomaly_findings reported (0), which suggests that the validation checks did not detect outlier-like patterns under the anomaly criteria. Duplicate handling is a significant component of the remediation effort: duplicate_groups are 90, and the overall summary indicates that 67 exact duplicate row(s) were dropped.\n\nRemediation outcomes show a structured workflow. Out of 127 section-level findings/signals, 96 remediation actions were applied, 36 proposed actions were left without auto-apply, and 2 actions failed. Additionally, 6 actions were marked as not needed, indicating that some proposed fixes were either redundant or no longer applicable after further inspection. The verification summary confirms concrete improvements: 4 items were resolved (mese, anno, RATA→rata, aggregation-time→aggregation_time), and 2 items were improved. Overall, the applied/deferred/failed/not-needed breakdown is: Applied 96, Deferred 36, Failed 2, Not Needed 6, providing a clear view of both progress and remaining work."
+        "body": "The dataset attivazioniCessazioni contains 20,035 cleaned rows and represents the consolidated activations and cessations data after the cleaning pipeline. The overall quality posture is moderate: validation produced 128 section-level findings/signals, indicating that while the dataset is largely usable, there are recurring issues that required targeted remediation rather than a fully clean outcome.\n\nFrom a validation perspective, the main signal categories were concentrated in schema and structural checks as well as cross-column validation. The validation summary counts were:\n- Schema issues: 13\n- Completeness issues (columns with missing values): 10\n- Consistency findings: 6\n- Anomaly findings: 0\n- Cross-column findings: 9\n- Duplicate groups: 90\n\nIn terms of remediation outcomes, the validation workflow applied 101 remediation actions, deferred 36 proposed actions without auto-apply, and recorded 2 failed actions. Additionally, 67 exact duplicate row(s) were dropped, which aligns with the presence of 90 duplicate groups detected during validation. The action breakdown is summarized as Applied 101, Deferred 36, Failed 2, Not Needed 3.\n\nThe verification summary confirms that some key issues were successfully corrected or enhanced: 4 items were resolved (mese, anno, RATA→rata, aggregation-time→aggregation_time), and 2 items were improved. Overall, the absence of anomaly findings (0) suggests that the dataset does not exhibit the most severe outlier-like behavior, while the presence of schema, completeness, and cross-column findings indicates that data quality improvements are primarily driven by structure, field presence, and inter-field alignment rather than by extreme anomalies."
       },
       {
         "heading": "Schema Validation",
-        "body": "## Overview\nFor dataset attivazioniCessazioni, schema validation focused on two areas: (1) enforcing a consistent lowercase snake_case naming convention through column renames, and (2) aligning column data types via explicit casts to the inferred target dtypes.\n\n## Column Renames\nThe following renames were applied to address naming violations such as leading digits, hyphens, whitespace, uppercase letters, and special characters.\n\n| Original Name | New Name | Reason |\n|---|---|---|\n| 3descrizione | descrizione_3 | Column name contains a leading digit, which violates the lowercase snake_case naming rule. |\n| aggregation-time | aggregation_time | Column name contains a hyphen, which violates the lowercase snake_case naming rule. |\n| att ivazioni | att_ivazioni | Column name contains whitespace, which violates the lowercase snake_case naming rule. |\n| CODICE ENTE | codice_ente_2 | Column name contains uppercase letters, and whitespace, which violates the lowercase snake_case naming rule. |\n| Provincia Sede | provincia_sede_2 | Column name contains uppercase letters, and whitespace, which violates the lowercase snake_case naming rule. |\n| RATA | rata | Column name contains uppercase letters, which violates the lowercase snake_case naming rule. |\n| regione%sede | regione_sede_2 | Column name contains a percent sign, which violates the lowercase snake_case naming rule. |\n\n## Type Casts\nAfter renaming, the dataset columns were cast to the inferred target types. Non-null counts below reflect the cleaned non-null availability for each assigned column.\n\n| Column | Assigned Type | Non-Null Count |\n|---|---|---|\n| aggregation_time | datetime64[ns] | 20035 |\n| anno | Int64 | 20035 |\n| descrizione_3 | string | 20035 |\n| descrizione_ente | string | 18943 |\n| fonte_dato | string | 160 |\n| _id | string | 20035 |\n| mese | Int64 | 20035 |\n| note | string | 300 |\n| provincia_sede | string | 19129 |\n| qualifica | string | 14967 |\n| rata | Int64 | 20035 |\n\n## Validation Outcome\nThe schema now conforms to the lowercase snake_case naming rule for the renamed fields, and key temporal and numeric fields were standardized to datetime64[ns] and Int64 respectively. Completeness varies by attribute: for example, aggregation_time, anno, mese, and rata have 20035 non-null values, while note and fonte_dato are much sparser (300 and 160 non-null values respectively), indicating that downstream analyses should account for missingness in these descriptive fields."
+        "body": "## Overview\nFor dataset attivazioniCessazioni, schema validation focused on two areas: (1) enforcing a consistent lowercase snake_case naming convention through column renames, and (2) aligning column data types via explicit casts to the inferred target dtypes. The applied actions address naming violations such as leading digits, hyphens, whitespace, uppercase letters, and special characters.\n\n## Column Renames\nThe following renames were applied to resolve naming-rule violations:\n\n| Original Name | New Name | Reason |\n|---|---|---|\n| 3descrizione | descrizione_3 | Column name contains a leading digit, which violates the lowercase snake_case naming rule. |\n| aggregation-time | aggregation_time | Column name contains a hyphen, which violates the lowercase snake_case naming rule. |\n| att ivazioni | att_ivazioni | Column name contains whitespace, which violates the lowercase snake_case naming rule. |\n| CODICE ENTE | codice_ente_2 | Column name contains uppercase letters, and whitespace, which violates the lowercase snake_case naming rule. |\n| Provincia Sede | provincia_sede_2 | Column name contains uppercase letters, and whitespace, which violates the lowercase snake_case naming rule. |\n| RATA | rata | Column name contains uppercase letters, which violates the lowercase snake_case naming rule. |\n| regione%sede | regione_sede_2 | Column name contains a percent sign, which violates the lowercase snake_case naming rule. |\n\n## Type Casts\nAfter renaming, the dataset columns were cast to the inferred target types. Non-null counts below reflect the cleaned non-null availability for each casted column:\n\n| Column | Assigned Type | Non-Null Count |\n|---|---|---|\n| aggregation_time | datetime64[ns] | 20035 |\n| anno | Int64 | 20035 |\n| codice_ente_2 | Int64 | 20035 |\n| descrizione_3 | string | 20035 |\n| descrizione_ente | string | 18943 |\n| fonte_dato | string | 160 |\n| _id | string | 20035 |\n| mese | Int64 | 20035 |\n| note | string | 300 |\n| provincia_sede_2 | string | 20035 |\n| provincia_sede | string | 19129 |\n| qualifica | string | 14967 |\n| rata | Int64 | 20035 |\n| regione_sede_2 | string | 20035 |\n| regione_sede | string | 19313 |\n\n## Validation Implications\nThe renaming set ensures all affected fields conform to the lowercase snake_case requirement, eliminating characters and patterns that typically break downstream schema expectations. On the typing side, key numeric and temporal fields such as aggregation_time, anno, mese, rata, and codice_ente_2 are fully populated with 20035 non-null values, while descriptive and metadata fields (for example, note and fonte_dato) show lower non-null counts, indicating optionality or missingness rather than type inconsistency."
       },
       {
         "heading": "Completeness Analysis",
-        "body": "This section evaluates data completeness for the dataset attivazioniCessazioni using the provided completeness_details. Completeness is reported per column as a percentage, alongside a missing-like count and representative example tokens observed in the data.\n\n### Completeness by column\n\n| Column | Missing-Like Count | Completeness % | Example Tokens |\n|---|---:|---:|---|\n| codice_ente | 546 | 97.3% | //, -, ?, , n.d. |\n| descrizione_ente | 1094 | 94.6% | , ?, n.d., //, - |\n| provincia_sede | 907 | 95.5% | ?, , //, -, unknown |\n| regione_sede | 725 | 96.4% | , ?, n.d., -, // |\n| attivazioni | 195 | 99.0% | N.D. |\n| cessazioni | 195 | 99.0% | N.D. |\n| qualifica | 5086 | 74.7% |  |\n| note | 19802 | 1.5% |  |\n| fonte_dato | 19942 | 0.8% |  |\n| att ivazioni | 195 | 99.0% | N.D. |\n\n### Key observations\n\nOverall, the dataset shows strong completeness for the operational date fields attivazioni and cessazioni (both at 99.0%), with missing-like values represented by the token N.D. The entity and location descriptors—codice_ente (97.3%), descrizione_ente (94.6%), provincia_sede (95.5%), and regione_sede (96.4%)—also remain largely populated, though they include common placeholders such as ?, //, -, empty strings, and n.d.\n\nThe main completeness gaps are concentrated in qualifica (74.7%) and especially in note (1.5%) and fonte_dato (0.8%). For note and fonte_dato, the example tokens are empty strings, indicating that these fields are frequently blank or otherwise not provided. Additionally, there is a column named att ivazioni (with a space), which mirrors the completeness of attivazioni (99.0% with N.D.), suggesting a potential naming inconsistency that may affect downstream usage and aggregation."
+        "body": "This section evaluates how completely the dataset attivazioniCessazioni is populated across its key columns, using the provided completeness_details. Overall, several fields show high completeness, while a few critical metadata-like attributes are largely missing-like.\n\n### Completeness by column\n\n| Column | Missing-Like Count | Completeness % | Example Tokens |\n|---|---:|---:|---|\n| codice_ente | 546 | 97.3% | //, -, ?, , n.d. |\n| descrizione_ente | 1094 | 94.6% | , ?, n.d., //, - |\n| provincia_sede | 907 | 95.5% | ?, , //, -, unknown |\n| regione_sede | 725 | 96.4% | , ?, n.d., -, // |\n| attivazioni | 195 | 99.0% | N.D. |\n| cessazioni | 195 | 99.0% | N.D. |\n| qualifica | 5086 | 74.7% |  |\n| note | 19802 | 1.5% |  |\n| fonte_dato | 19942 | 0.8% |  |\n| att ivazioni | 195 | 99.0% | N.D. |\n\n### Key observations\n- High completeness is observed for attivazioni and cessazioni (both 99.0%), indicating that the activation and cessation measures are consistently present.\n- The entity and location descriptors—codice_ente (97.3%), descrizione_ente (94.6%), provincia_sede (95.5%), and regione_sede (96.4%)—are also largely populated, though they include missing-like tokens such as ?, n.d., //, and -.\n- qualifica is substantially less complete (74.7%), with missing-like examples including empty strings.\n- note and fonte_dato are extremely incomplete (1.5% and 0.8% respectively). Their missing-like examples are empty strings, suggesting that these fields are rarely filled.\n- The presence of a column named att ivazioni (with a space) shows the same completeness as attivazioni (99.0%). This may indicate a naming inconsistency that could affect downstream processing if both columns are not handled intentionally."
       },
       {
         "heading": "Format Consistency",
-        "body": "The dataset attivazioniCessazioni shows strong format alignment after applying targeted cleaners to four columns.\n\n### mese\n- Expected Pattern: month number (1-12)\n- Inconsistent Rows: 744 before cleaning\n- Examples of bad values:\n  - 'MAR' -> '3'\n  - '03' -> '3'\n  - '06' -> '6'\n  - '09' -> '9'\n- Transformation applied: Converted non-standard month representations into the expected numeric month format within the 1–12 range.\n- Outcome:\n  - Verification status: resolved\n  - Renamed to: same name\n  - Applied successfully: 736 rows changed\n\n### anno\n- Expected Pattern: 4-digit year\n- Inconsistent Rows: 585 before cleaning\n- Examples of bad values:\n  - '2024.' -> '2024'\n  - '2023.' -> '2023'\n  - '24' -> '2024'\n  - '23' -> '2023'\n- Transformation applied: Normalized year strings by removing trailing punctuation and expanding 2-digit years into 4-digit years.\n- Outcome:\n  - Verification status: resolved\n  - Renamed to: same name\n  - Applied successfully: 585 rows changed\n\n### RATA\n- Expected Pattern: YYYYMM period key\n- Inconsistent Rows: 802 before cleaning\n- Examples of bad values:\n  - '09/2024' -> '202409'\n  - '2023-09' -> '202309'\n  - '2023-12' -> '202312'\n  - '2024-02' -> '202402'\n- Transformation applied: Re-formatted period expressions into a compact YYYYMM key.\n- Outcome:\n  - Verification status: resolved\n  - Renamed to: rata\n  - Applied successfully: 802 rows changed\n\n### aggregation-time\n- Expected Pattern: ISO 8601 timestamp\n- Inconsistent Rows: 1607 before cleaning\n- Examples of bad values:\n  - '18/06/2025' -> '2025-06-18T00:00:00.000000'\n  - '18.06.2025' -> '2025-06-18T00:00:00.000000'\n  - 'GIU 18 2025' -> '2025-06-18T00:00:00.000000'\n  - '2025/06/18' -> '2025-06-18T00:00:00.000000'\n- Transformation applied: Parsed multiple date formats and converted them into ISO 8601 timestamps.\n- Outcome:\n  - Verification status: resolved\n  - Renamed to: aggregation_time\n  - Applied successfully: 1607 rows changed\n\nOverall, the verification summary indicates 4 resolved issues (mese, anno, RATA→rata, aggregation-time→aggregation_time) with 2 improved outcomes, confirming consistent formatting across the cleaned fields."
+        "body": "Format consistency was improved across attivazioniCessazioni by resolving multiple detected formatting issues in four cleaned columns.\n\n### mese\n- Expected Pattern: month number in the range 1–12.\n- Inconsistent Rows: 744 rows before cleaning.\n- Examples of bad values:\n  - 'MAR' -> '3'\n  - '03' -> '3'\n  - '06' -> '6'\n  - '09' -> '9'\n- Transformation applied: month strings and non-standard month representations were normalized into a numeric month value consistent with the expected 1–12 format.\n- Outcome: verification_status resolved; 736 rows changed successfully. The column was renamed to the same name (mese), indicating the cleaning preserved the intended field identity while standardizing its format.\n\n### anno\n- Expected Pattern: a 4-digit year.\n- Inconsistent Rows: 585 rows before cleaning.\n- Examples of bad values:\n  - '2024.' -> '2024'\n  - '2023.' -> '2023'\n  - '24' -> '2024'\n  - '23' -> '2023'\n- Transformation applied: year values were normalized to a 4-digit representation, correcting punctuation and expanding shortened years to the correct full year.\n- Outcome: verification_status resolved; 585 rows changed successfully. The column was renamed to the same name (anno), confirming format correction without altering the column’s semantic role.\n\n### RATA\n- Expected Pattern: a YYYYMM period key, with occasional month abbreviations.\n- Inconsistent Rows: 802 rows before cleaning.\n- Examples of bad values:\n  - '09/2024' -> '202409'\n  - '2023-09' -> '202309'\n  - '2023-12' -> '202312'\n  - '2024-02' -> '202402'\n- Transformation applied: period expressions were converted into a consistent YYYYMM key format, including mapping month representations into the correct two-digit month component.\n- Outcome: verification_status resolved; 802 rows changed successfully. The column was renamed to rata, aligning the cleaned field name with the standardized format.\n\n### aggregation-time\n- Expected Pattern: timestamp in the form YYYY-MM-DDTHH:MM:SS.ffffff.\n- Inconsistent Rows: 1607 rows before cleaning.\n- Examples of bad values:\n  - '18/06/2025' -> '2025-06-18T00:00:00.000000'\n  - '18.06.2025' -> '2025-06-18T00:00:00.000000'\n  - 'GIU 18 2025' -> '2025-06-18T00:00:00.000000'\n  - '2025/06/18' -> '2025-06-18T00:00:00.000000'\n- Transformation applied: date-like inputs in multiple locale-specific and delimiter-based formats were parsed and converted into the required ISO-like timestamp format with a standardized time component.\n- Outcome: verification_status resolved; 1607 rows changed successfully. The column was renamed to aggregation_time, ensuring consistent naming alongside the corrected timestamp format."
       },
       {
         "heading": "Anomaly Detection",
-        "body": "## Anomaly Detection\n\nFor the dataset **attivazioniCessazioni**, **no anomaly findings were recorded** during the anomaly detection checks. This means that the validation process did not identify any issues that would require special handling or remediation.\n\n### Numeric outliers\n- **No numeric outliers** were detected.\n\n### Negative-value findings\n- **No negative-value findings** were detected.\n\n### Rare categories\n- **No rare categories** were detected.\n\n### Summary\nOverall, the anomaly detection results indicate that the dataset **attivazioniCessazioni** is free from the specific anomaly types assessed in this step (numeric outliers, negative values, and rare categorical values)."
+        "body": "## Anomaly Detection\n\nFor the dataset **attivazioniCessazioni**, anomaly detection checks were performed with the intent to identify three common issue classes: **numeric outliers**, **negative-value findings**, and **rare categories**. Based on the provided results, **no anomaly findings were recorded**.\n\n### Numeric outliers\n- No numeric outliers were identified in the dataset.\n\n### Negative-value findings\n- No negative values were detected as anomalous findings.\n\n### Rare categories\n- No rare or unexpectedly infrequent categorical values were flagged.\n\n### Summary\nOverall, the anomaly detection step for **attivazioniCessazioni** did not surface any issues across the targeted categories (numeric outliers, negative values, or rare categories)."
       },
       {
         "heading": "Cross-Column Checks",
-        "body": "## Near-duplicate column pairs (medium severity)\nThese checks identify pairs of columns that are expected to represent the same attribute but show a small number of value-level mismatches.\n\n- **attivazioni vs att ivazioni** (near_duplicate_columns, medium)\n  - Comparable non-missing rows: **19,907**\n  - Agreement: **19,869** rows\n  - Similarity: **99.8%**\n  - Mismatches: **38**\n  - Evidence: the two columns agree on 19,869 of 19,907 comparable non-missing rows.\n\n- **codice_ente vs CODICE ENTE** (near_duplicate_columns, medium)\n  - Comparable non-missing rows: **19,556**\n  - Agreement: **19,499** rows\n  - Similarity: **99.7%**\n  - Mismatches: **57**\n  - Evidence: the two columns agree on 19,499 of 19,556 comparable non-missing rows.\n\n- **provincia_sede vs Provincia Sede** (near_duplicate_columns, medium)\n  - Comparable non-missing rows: **19,195**\n  - Agreement: **19,088** rows\n  - Similarity: **99.4%**\n  - Mismatches: **107**\n  - Evidence: the two columns agree on 19,088 of 19,195 comparable non-missing rows.\n\n- **descrizione_ente vs 3descrizione** (near_duplicate_columns, medium)\n  - Comparable non-missing rows: **19,008**\n  - Agreement: **18,899** rows\n  - Similarity: **99.4%**\n  - Mismatches: **109**\n  - Evidence: the two columns agree on 18,899 of 19,008 comparable non-missing rows.\n\n## Duplicate semantic conflicts (high severity)\nThese checks indicate that, even after normalization to the same schema name, the columns disagree on a subset of rows where both values are present.\n\n- **regione_sede vs regione%sede** (duplicate_semantic_conflict, high)\n  - Rows where both values are present: **9,708**\n  - Disagreement: **9,708** rows\n  - Similarity: **49.9%**\n  - Evidence: the columns normalize to the same schema name but disagree on 9,708 of 19,377 rows where both values are present.\n\n- **provincia_sede vs Provincia Sede** (duplicate_semantic_conflict, high)\n  - Rows where both values are present: **107**\n  - Disagreement: **107** rows\n  - Similarity: **99.4%**\n  - Evidence: the columns normalize to the same schema name but disagree on 107 of 19,195 rows where both values are present.\n\n- **codice_ente vs CODICE ENTE** (duplicate_semantic_conflict, high)\n  - Rows where both values are present: **57**\n  - Disagreement: **57** rows\n  - Similarity: **99.7%**\n  - Evidence: the columns normalize to the same schema name but disagree on 57 of 19,556 rows where both values are present.\n\n## Year/month period consistency (high severity)\n- **anno + mese vs RATA** (year_month_period_mismatch, high)\n  - Comparable rows: **1,669**\n  - Issue: period column **RATA** disagrees with the year/month columns **anno** and **mese** on **1,669** comparable rows.\n  - Evidence: the check reports disagreement between RATA and the anno/mese-derived period on 1,669 rows.\n\n## Summary of cross-column findings\nOverall, most near-duplicate pairs show very high similarity (around **99.4% to 99.8%**) but still contain tens to low hundreds of mismatches. The most critical conflict is **regione_sede vs regione%sede**, where similarity drops to **49.9%** and disagreements occur on **9,708** rows. Additionally, **RATA** is inconsistent with **anno/mese** on **1,669** rows, indicating a high-impact temporal integrity issue."
+        "body": "## Near-duplicate columns (medium severity)\nThe dataset attivazioniCessazioni contains several pairs of columns that are expected to represent the same attribute but differ in formatting (e.g., spacing or capitalization). The checks below compare agreement on comparable non-missing rows and quantify mismatches.\n\n| Check type | Column pair | Comparable non-missing rows (affected) | Agreement | Similarity | Mismatches |\n|---|---|---:|---:|---:|---:|\n| near_duplicate_columns | attivazioni vs att ivazioni | 19907 | 19869 | 99.8% | 38 |\n| near_duplicate_columns | codice_ente vs CODICE ENTE | 19556 | 19499 | 99.7% | 57 |\n| near_duplicate_columns | regione_sede vs regione%sede | 19377 | 19289 | 99.6% | 88 |\n| near_duplicate_columns | provincia_sede vs Provincia Sede | 19195 | 19088 | 99.4% | 107 |\n| near_duplicate_columns | descrizione_ente vs 3descrizione | 19008 | 18899 | 99.4% | 109 |\n\nOverall, similarity is consistently very high across these pairs (from 99.4% to 99.8%), but the presence of mismatches indicates that at least some records carry inconsistent representations across the two columns.\n\n## Period consistency across year/month (high severity)\nA dedicated cross-column period check identified a direct disagreement between the period column and the year/month components:\n- Check: year_month_period_mismatch\n- Columns: anno, mese, RATA\n- Severity: high\n- Affected rows: 1669\n- Evidence: the period column RATA disagrees with the year/month columns anno and mese on 1669 comparable rows.\n\nThis indicates that for a non-trivial subset of records, the derived or stored period does not align with the provided temporal breakdown.\n\n## Duplicate semantic conflicts after normalization (high severity)\nBeyond near-duplicates, the dataset also shows semantic conflicts where normalization maps both columns to the same schema name, yet values still disagree on rows where both are present.\n\n| Check type | Column pair | Rows where both values are present (affected) | Disagreement count | Similarity |\n|---|---|---:|---:|---:|\n| duplicate_semantic_conflict | provincia_sede vs Provincia Sede | 19195 | 107 | 99.4% |\n| duplicate_semantic_conflict | regione_sede vs regione%sede | 19377 | 88 | 99.6% |\n| duplicate_semantic_conflict | codice_ente vs CODICE ENTE | 19556 | 57 | 99.7% |\n\nThese high-severity conflicts confirm that the inconsistencies are not merely formatting differences; they persist after normalization and therefore may impact downstream joins, aggregations, or entity resolution using these fields."
       },
       {
         "heading": "Row Duplicate Analysis",
-        "body": "For dataset attivazioniCessazioni, the duplicate-row analysis focused on identifying repeated records and removing redundant entries. In total, 67 exact duplicate rows were dropped during the applied duplicate-row removals. This means that exact duplicates were actually removed from the dataset (i.e., duplicates were not merely detected; they were eliminated).\n\nThe removals were driven by an exact-row definition after whitespace and case normalization. The duplicate_type exact_row pairs were identified as two rows that match on a broad set of key columns, including _id, mese, anno, codice_ente, descrizione_ente, provincia_sede, regione_sede, attivazioni, cessazioni, RATA, aggregation-time, qualifica, note, fonte_dato, Provincia Sede, CODICE ENTE, 3descrizione, regione%sede, and att ivazioni. Representative exact duplicate pairs include:\n\n- Representative exact duplicate groups (2 rows each)\n  - Rows 255 and 1709\n  - Rows 290 and 19747\n  - Rows 3109 and 6669\n  - Rows 3111 and 13091\n  - Rows 3799 and 4442\n  - Rows 3883 and 7163\n  - Rows 4039 and 10953\n  - Rows 4048 and 8591\n  - Rows 4134 and 18098\n\nIn addition to exact duplicates, the analysis also identified near-duplicate candidates. These were framed as duplicate_type near_duplicate pairs that share an inferred subset of key columns (_id, mese, anno, codice_ente) but differ elsewhere, suggesting potential near-duplicate records. Representative near-duplicate pairs include rows 160 and 7699, 841 and 15282, 1116 and 9181, and 2011 and 7734. No explicit near-duplicate removals are listed in the provided applied removals, so the confirmed row drops correspond to exact duplicates only.\n\nOverall, the applied cleanup reduced redundancy by removing 67 exact duplicate rows, while near-duplicate candidates were identified for potential follow-up rather than being explicitly removed in the provided removal log."
+        "body": "For dataset attivazioniCessazioni, the duplicate-row review focused on identifying repeated records and assessing whether they were exact duplicates or potential near-duplicates. The applied duplicate-row removals indicate that exact duplicates were detected and dropped: dropped_exact_duplicate_rows=67, with kept_row=255 and dropped_rows=[1709], kept_row=3109 and dropped_rows=[6669], kept_row=3111 and dropped_rows=[13091], kept_row=3799 and dropped_rows=[4442], kept_row=3883 and dropped_rows=[7163], kept_row=4039 and dropped_rows=[10953], kept_row=4048 and dropped_rows=[8591], kept_row=4134 and dropped_rows=[18098].\n\nShort explicit statement: exact duplicate rows were actually removed (67 rows were dropped).\n\nThe duplicate_type labeling shows both exact_row and near_duplicate cases. For exact_row duplicates, the evidence states that the two rows are exact duplicates after whitespace/case normalization, using a broad set of key columns including _id, mese, anno, codice_ente, descrizione_ente, provincia_sede, regione_sede, attivazioni, cessazioni, RATA, aggregation-time, qualifica, note, fonte_dato, Provincia Sede, CODICE ENTE, 3descrizione, regione%sede, and att ivazioni. Representative exact-duplicate groups include:\n\n- kept_row 255 vs dropped_row 1709 (duplicate_type exact_row)\n- kept_row 3109 vs dropped_row 6669 (duplicate_type exact_row)\n- kept_row 3111 vs dropped_row 13091 (duplicate_type exact_row)\n- kept_row 3799 vs dropped_row 4442 (duplicate_type exact_row)\n- kept_row 4134 vs dropped_row 18098 (duplicate_type exact_row)\n\nIn addition, near_duplicate pairs were identified where rows share an inferred key subset of _id, mese, anno, and codice_ente but differ elsewhere (duplicate_type near_duplicate). Representative near-duplicate groups include:\n\n- row_indices 160 and 7699\n- row_indices 841 and 15282\n- row_indices 1116 and 9181\n- row_indices 2011 and 7734\n- row_indices 2343 and 13227\n\nOverall, the removals applied in this run targeted exact duplicates (after normalization), while near-duplicate detection was framed as potential duplicates due to shared inferred keys but differing other fields."
       },
       {
         "heading": "Remediation Action Summary",
-        "body": "A total of 134 remediation actions were recorded for dataset attivazioniCessazioni: Applied 96 (71.6%), Deferred 36 (26.9%), Failed 2 (1.5%), and Not Needed 6 (4.5%).\n\n## Actions applied (96)\nThe applied remediation work focuses on two main themes: enforcing correct data types and removing exact duplicate rows after whitespace and case normalization.\n\n### Data type casting (12 applied)\nAll listed cast_dtype actions were applied and target specific columns to align them with inferred dtypes:\n\n- aggregation_time to datetime64[ns]\n- anno to Int64\n- descrizione_3 to string\n- descrizione_ente to string\n- fonte_dato to string\n- _id to string\n- mese to Int64\n- note to string\n- provincia_sede to string\n- qualifica to string\n- rata to Int64\n\nEach cast_dtype action uses the same rationale: Cast the column to inferred dtype.\n\n### Duplicate row removal (84 applied)\nThe drop_exact_duplicate_rows actions were applied repeatedly to remove exact duplicates. The rationale for each instance is consistent: 2 rows are exact duplicates after whitespace/case normalization, keeping the first occurrence at the specified keep_row_index and dropping 1 later duplicate row.\n\n## Actions table\n\n| Action Type | Status | Target | Reason |\n|---|---|---|---|\n| cast_dtype | applied | aggregation_time -> datetime64[ns] | Cast the column to inferred dtype datetime64[ns]. |\n| cast_dtype | applied | anno -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | descrizione_3 -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | descrizione_ente -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | fonte_dato -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | _id -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | mese -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | note -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | provincia_sede -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | qualifica -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | rata -> Int64 | Cast the column to inferred dtype Int64. |\n| drop_exact_duplicate_rows | applied | keep_row_index 255, drop_row_indices [1709] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 255 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 3109, drop_row_indices [6669] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3109 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 3111, drop_row_indices [13091] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3111 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 3799, drop_row_indices [4442] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3799 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 3883, drop_row_indices [7163] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3883 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4039, drop_row_indices [10953] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4039 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4048, drop_row_indices [8591] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4048 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4134, drop_row_indices [18098] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4134 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4287, drop_row_indices [10175] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4287 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4549, drop_row_indices [18731] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4549 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4566, drop_row_indices [6208] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4566 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 290, drop_row_indices [19747] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 290 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4663, drop_row_indices [6851] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4663 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4670, drop_row_indices [8240] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4670 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4676, drop_row_indices [18634] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4676 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 4919, drop_row_indices [18001] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4919 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 5070, drop_row_indices [13158] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5070 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 5331, drop_row_indices [19645] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5331 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 5437, drop_row_indices [19215] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5437 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 5559, drop_row_indices [17434] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5559 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 5637, drop_row_indices [12257] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5637 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6074, drop_row_indices [8622] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6074 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 307, drop_row_indices [11722] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 307 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6138, drop_row_indices [14863] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6138 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6445, drop_row_indices [11044] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6445 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6496, drop_row_indices [7187] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6496 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6612, drop_row_indices [13455] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6612 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 6826, drop_row_indices [13112] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6826 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | keep_row_index 7740, drop_row_indices [16998] | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 7740 and drop 1 later duplicate row(s). |\n\n## Deferred and failed actions\nWhile the overall counts for Deferred (36, 26.9%) and Failed (2, 1.5%) are recorded, the provided details enumerate only applied actions. No specific deferred or failed action targets or reasons are included in the supplied information for attivazioniCessazioni."
+        "body": "Applied=101, Deferred=36, Failed=2, Not Needed=3 actions were recorded for dataset attivazioniCessazioni.\n\n### Overview of remediation actions\nThe remediation work for attivazioniCessazioni focuses on two main themes: enforcing consistent column data types and removing exact duplicate rows. All listed dtype changes are marked as applied, indicating the dataset schema was successfully aligned to the inferred target types. In parallel, multiple duplicate-removal actions were applied, each describing a case where two rows were exact duplicates after whitespace and case normalization, with the first occurrence kept and one later duplicate dropped.\n\n### Action details\n| Action Type | Status | Target | Reason |\n|---|---|---|---|\n| cast_dtype | applied | aggregation_time -> datetime64[ns] | Cast the column to inferred dtype datetime64[ns]. |\n| cast_dtype | applied | anno -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | codice_ente_2 -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | descrizione_3 -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | descrizione_ente -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | fonte_dato -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | _id -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | mese -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | note -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | provincia_sede_2 -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | provincia_sede -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | qualifica -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | rata -> Int64 | Cast the column to inferred dtype Int64. |\n| cast_dtype | applied | regione_sede_2 -> string | Cast the column to inferred dtype string. |\n| cast_dtype | applied | regione_sede -> string | Cast the column to inferred dtype string. |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 255, 'drop_row_indices': [1709], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 255 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 3109, 'drop_row_indices': [6669], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3109 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 3111, 'drop_row_indices': [13091], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3111 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 3799, 'drop_row_indices': [4442], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3799 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 3883, 'drop_row_indices': [7163], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 3883 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4039, 'drop_row_indices': [10953], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4039 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4048, 'drop_row_indices': [8591], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4048 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4134, 'drop_row_indices': [18098], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4134 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4287, 'drop_row_indices': [10175], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4287 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4549, 'drop_row_indices': [18731], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4549 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4566, 'drop_row_indices': [6208], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4566 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 290, 'drop_row_indices': [19747], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 290 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4663, 'drop_row_indices': [6851], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4663 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4670, 'drop_row_indices': [8240], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4670 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4676, 'drop_row_indices': [18634], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4676 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 4919, 'drop_row_indices': [18001], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 4919 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 5070, 'drop_row_indices': [13158], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5070 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 5331, 'drop_row_indices': [19645], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5331 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 5437, 'drop_row_indices': [19215], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5437 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 5559, 'drop_row_indices': [17434], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5559 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 5637, 'drop_row_indices': [12257], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 5637 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 6074, 'drop_row_indices': [8622], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6074 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 307, 'drop_row_indices': [11722], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 307 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 6138, 'drop_row_indices': [14863], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6138 and drop 1 later duplicate row(s). |\n| drop_exact_duplicate_rows | applied | {'keep_row_index': 6445, 'drop_row_indices': [11044], 'key_columns': ['_id', 'mese', 'anno', 'codice_ente', 'descrizione_ente', 'provincia_sede', 'regione_sede', 'attivazioni', 'cessazioni', 'RATA', 'aggregation-time', 'qualifica', 'note', 'fonte_dato', 'Provincia Sede', 'CODICE ENTE', '3descrizione', 'regione%sede', 'att ivazioni']} | 2 rows are exact duplicates after whitespace/case normalization. Keep the first occurrence at row 6445 and drop 1 later duplicate row(s). |\n\n### Notes on execution status\nWhile the dataset has overall counts across Applied, Deferred, Failed, and Not Needed, the specific remediation items listed above are all marked as applied, covering both schema casting and duplicate row removal. This indicates that the concrete corrective steps captured in this summary were successfully executed for the specified targets and duplicate groups."
       },
       {
         "heading": "Verification Outcome",
-        "body": "The verification outcome for dataset attivazioniCessazioni summarizes how schema and data-quality checks were handled for specific columns. In total, 4 issues were fully resolved (mese, anno, RATA→rata, aggregation-time→aggregation_time), and 2 issues were improved (attivazioni, cessazioni). A resolved status means the column naming and/or formatting problems were corrected so that no remaining exceptions are reported. An improved status means the column still has some residual anomalies, but the number of problematic records decreased.\n\n| Column | Renamed To | Status | Before | After |\n|---|---|---|---:|---:|\n| mese | mese | resolved | 744 | 0 |\n| anno | anno | resolved | 585 | 0 |\n| attivazioni | attivazioni | improved | 414 | 411 |\n| cessazioni | cessazioni | improved | 413 | 412 |\n| RATA | rata | resolved | 802 | 0 |\n| aggregation-time | aggregation_time | resolved | 1607 | 0 |\n\nFor the resolved items, the verification indicates that all previously detected issues were eliminated, with After equal to 0 and no remaining exceptions. Specifically:\n- mese: Before 744 to After 0, remaining empty.\n- anno: Before 585 to After 0, remaining empty.\n- RATA renamed to rata: Before 802 to After 0, remaining empty.\n- aggregation-time renamed to aggregation_time: Before 1607 to After 0, remaining empty.\n\nFor the improved items, the verification shows partial correction but not complete elimination of anomalies:\n- attivazioni: Before 414 to After 411, with remaining values including 0 unità, 0,0, 1 unità, 1,0, 2 unità.\n- cessazioni: Before 413 to After 412, with remaining values including 1,0, 1 unità, 2 unità, 0,0, 2,0.\n\nOverall, this outcome means the dataset’s critical naming/formatting inconsistencies were corrected for mese, anno, RATA, and aggregation-time, while attivazioni and cessazioni still require further cleanup to fully remove the remaining anomalous representations."
+        "body": "The verification outcome for dataset attivazioniCessazioni summarizes how schema and data-quality checks were handled for specific columns. In total, 4 issues were resolved and 2 were improved. Resolved means the column naming and/or formatting problems were fully corrected so that no remaining exceptions are reported. Improved means the issue was partially corrected, reducing the number of problematic values, but some nonconforming entries still remain.\n\n### Summary of results\n\n| Column | Renamed To | Status | Before | After |\n|---|---|---|---:|---:|\n| mese | mese | resolved | 744 | 0 |\n| anno | anno | resolved | 585 | 0 |\n| attivazioni | attivazioni | improved | 414 | 411 |\n| cessazioni | cessazioni | improved | 413 | 412 |\n| RATA | rata | resolved | 802 | 0 |\n| aggregation-time | aggregation_time | resolved | 1607 | 0 |\n\n### What remains after verification\n\nFor the resolved items (mese, anno, RATA, aggregation-time), the After value is 0 and there are no remaining exceptions.\n\nFor the improved items, remaining problematic values are still present:\n\n- attivazioni (improved): remaining values include 0 unità, 0,0, 1 unità, 1,0, 2 unità.\n- cessazioni (improved): remaining values include 1,0, 1 unità, 2 unità, 0,0, 2,0.\n\n### Interpretation\n\nOverall, the verification indicates that naming/formatting standardization was successfully completed for mese, anno, RATA, and aggregation-time, including the renaming of RATA to rata and aggregation-time to aggregation_time. For attivazioni and cessazioni, the checks show only a small reduction in problematic entries (from 414 to 411, and from 413 to 412 respectively), meaning further normalization is likely needed to fully eliminate the remaining nonconforming representations."
       },
       {
         "heading": "Residual Risks & Manual Review Queue",
-        "body": "## Residual Risks & Manual Review Queue for attivazioniCessazioni\n\nThe dataset still contains residual data-quality risks that could not be fully resolved by automated cleaning. The items below are queued for manual review to prevent downstream analytical errors.\n\n### Unresolved risks requiring review\n- **mese**: The cleaner could not convert 8 value(s), for example 99, -1, 0, 13. These values were kept unchanged for review.\n- **attivazioni**: No cleaner could be generated due to remaining format issues; the column is still not reliably standardized.\n- **cessazioni**: No cleaner could be generated due to remaining format issues; the column is still not reliably standardized.\n- **codice_ente**: Not cast to Int64 because it cannot read 57 value(s), for example ND. The column was kept unchanged for review.\n- **regione_sede**: Not cast to Int64 because it cannot read 83 value(s), for example ND, IT, RR. The column was kept unchanged for review.\n- **attivazioni**: Not cast to Int64 because it cannot read 407 value(s), for example 6,0, 0 unità, 2 unità, 0,0, 4 unità. The column was kept unchanged for review.\n- **cessazioni**: Not cast to Int64 because it cannot read 406 value(s), for example 1 unità, 2,0, 1,0, 18 unità, 3,0. The column was kept unchanged for review.\n- **att_ivazioni**: Not cast to Int64 because it cannot read 408 value(s), for example 6,0, 0 unità, 2 unità, 0,0, 4 unità. The column was kept unchanged for review.\n\n### Manual review queue (targeted reconciliation)\n- **duplicate_semantic_conflict__codice_ente__codice_ente**: Columns codice_ente and CODICE ENTE normalize to the same schema name but disagree on 57 of 19556 rows where both values are present (99.71% similarity). Target: codice_ente and CODICE ENTE.\n- **duplicate_semantic_conflict__provincia_sede__provincia_sede**: Columns provincia_sede and Provincia Sede normalize to the same schema name but disagree on 107 of 19195 rows where both values are present (99.44% similarity). Target: provincia_sede and Provincia Sede.\n- **duplicate_semantic_conflict__regione_sede__regione_sede**: Columns regione_sede and regione%sede normalize to the same schema name but disagree on 9708 of 19377 rows where both values are present (49.9% similarity). Target: regione_sede and regione%sede.\n\n### Near-duplicate record checks (same inferred key, differences elsewhere)\nFor each pair below, verify whether both rows represent distinct entities/events or whether one is a duplicate with conflicting attributes. The inferred key columns are _id, mese, anno, codice_ente.\n- near_duplicate__68: row indices 160 and 7699.\n- near_duplicate__69: row indices 841 and 15282.\n- near_duplicate__70: row indices 1116 and 9181.\n- near_duplicate__71: row indices 2011 and 7734.\n- near_duplicate__72: row indices 2343 and 13227.\n- near_duplicate__73: row indices 2472 and 3952.\n- near_duplicate__74: row indices 2666 and 12510.\n- near_duplicate__75: row indices 3578 and 4862.\n- near_duplicate__76: row indices 3949 and 18482.\n- near_duplicate__77: row indices 4444 and 19085.\n- near_duplicate__78: row indices 4896 and 8318.\n- near_duplicate__79: row indices 5110 and 9609.\n- near_duplicate__80: row indices 5573 and 12716.\n- near_duplicate__81: row indices 6488 and 18491.\n- near_duplicate__82: row indices 7082 and 9104.\n- near_duplicate__83: row indices 7942 and 16873.\n- near_duplicate__84: row indices 8261 and 15359.\n- near_duplicate__85: row indices 9493 and 18860.\n- near_duplicate__86: row indices 11171 and 11976.\n- near_duplicate__87: row indices 11602 and 17646.\n- near_duplicate__88: row indices 11634 and 17547.\n- near_duplicate__89: row indices 12935 and 19897.\n- near_duplicate__90: row indices 14824 and 18557.\n\n### Near-duplicate column reconciliation (value-level agreement checks)\n- near_duplicate_columns__attivazioni__att_ivazioni: Columns attivazioni and att ivazioni agree on 19869 of 19907 comparable non-missing rows (99.81% similarity), with 38 mismatches. Target: attivazioni and att ivazioni.\n- near_duplicate_columns__codice_ente__codice_ente: Columns codice_ente and CODICE ENTE agree on 19499 of 19556 comparable non-missing rows (99.71% similarity), with 57 mismatches. Target: codice_ente and CODICE ENTE.\n- near_duplicate_columns__descrizione_ente__3descrizione: Columns descrizione_ente and 3descrizione agree on 18899 of 19008 comparable non-missing rows (99.43% similarity), with 109 mismatches. Target: descrizione_ente and 3descrizione.\n- near_duplicate_columns__provincia_sede__provincia_sede: Columns provincia_sede and Provincia Sede agree on 19088 of 19195 comparable non-missing rows (99.44% similarity), with 107 mismatches. Target: provincia_sede and Provincia Sede.\n\n### Action recommendation\nPrioritize manual review in this order: (1) regione_sede vs regione%sede due to the large disagreement rate (49.9% similarity), (2) codice_ente and provincia_sede semantic conflicts, (3) near-duplicate record pairs sharing _id, mese, anno, codice_ente, and (4) unresolved numeric-format columns (attivazioni, cessazioni, att_ivazioni, mese) where conversion failures indicate persistent formatting heterogeneity."
+        "body": "## Unresolved risks requiring manual review\n\n- **Residual risk: mese conversion failures**: The cleaner could not convert 8 value(s) in the column mese (examples: 99, -1, 0, 13). These values were kept unchanged for review.\n- **Residual risk: attivazioni format issues**: For attivazioni, no cleaner could be generated due to remaining format issues. The column should be reviewed to determine the correct parsing and normalization rules.\n- **Residual risk: cessazioni format issues**: For cessazioni, no cleaner could be generated due to remaining format issues. The column should be reviewed to determine the correct parsing and normalization rules.\n- **Residual risk: codice_ente type casting failures**: codice_ente was not cast to Int64 because it cannot read 57 value(s) (example: ND). The column was kept unchanged for review.\n- **Residual risk: attivazioni type casting failures**: attivazioni was not cast to Int64 because it cannot read 407 value(s) (examples: 6,0, 0 unità, 2 unità, 0,0, 4 unità). The column was kept unchanged for review.\n- **Residual risk: cessazioni type casting failures**: cessazioni was not cast to Int64 because it cannot read 406 value(s) (examples: 1 unità, 2,0, 1,0, 18 unità, 3,0). The column was kept unchanged for review.\n- **Residual risk: att_ivazioni type casting failures**: att_ivazioni was not cast to Int64 because it cannot read 408 value(s) (examples: 6,0, 0 unità, 2 unità, 0,0, 4 unità). The column was kept unchanged for review.\n\n## Manual review queue (prioritized)\n\n- **Manual review: duplicate semantic conflict between codice_ente and CODICE ENTE**: Columns codice_ente and CODICE ENTE normalize to the same schema name but disagree on 57 of 19556 rows where both values are present (99.71% similarity). Target columns: codice_ente, CODICE ENTE.\n- **Manual review: duplicate semantic conflict between provincia_sede and Provincia Sede**: Columns provincia_sede and Provincia Sede normalize to the same schema name but disagree on 107 of 19195 rows where both values are present (99.44% similarity). Target columns: provincia_sede, Provincia Sede.\n- **Manual review: duplicate semantic conflict between regione_sede and regione%sede**: Columns regione_sede and regione%sede normalize to the same schema name but disagree on 88 of 19377 rows where both values are present (99.55% similarity). Target columns: regione_sede, regione%sede.\n\n### Near-duplicate record checks (same inferred key, different content)\n\n- **Manual review: near_duplicate__68**: 2 rows share the inferred key columns _id, mese, anno, codice_ente but differ elsewhere. Row indices: 160 and 7699.\n- **Manual review: near_duplicate__69**: Row indices: 841 and 15282.\n- **Manual review: near_duplicate__70**: Row indices: 1116 and 9181.\n- **Manual review: near_duplicate__71**: Row indices: 2011 and 7734.\n- **Manual review: near_duplicate__72**: Row indices: 2343 and 13227.\n- **Manual review: near_duplicate__73**: Row indices: 2472 and 3952.\n- **Manual review: near_duplicate__74**: Row indices: 2666 and 12510.\n- **Manual review: near_duplicate__75**: Row indices: 3578 and 4862.\n- **Manual review: near_duplicate__76**: Row indices: 3949 and 18482.\n- **Manual review: near_duplicate__77**: Row indices: 4444 and 19085.\n- **Manual review: near_duplicate__78**: Row indices: 4896 and 8318.\n- **Manual review: near_duplicate__79**: Row indices: 5110 and 9609.\n- **Manual review: near_duplicate__80**: Row indices: 5573 and 12716.\n- **Manual review: near_duplicate__81**: Row indices: 6488 and 18491.\n- **Manual review: near_duplicate__82**: Row indices: 7082 and 9104.\n- **Manual review: near_duplicate__83**: Row indices: 7942 and 16873.\n- **Manual review: near_duplicate__84**: Row indices: 8261 and 15359.\n- **Manual review: near_duplicate__85**: Row indices: 9493 and 18860.\n- **Manual review: near_duplicate__86**: Row indices: 11171 and 11976.\n- **Manual review: near_duplicate__87**: Row indices: 11602 and 17646.\n- **Manual review: near_duplicate__88**: Row indices: 11634 and 17547.\n- **Manual review: near_duplicate__89**: Row indices: 12935 and 19897.\n- **Manual review: near_duplicate__90**: Row indices: 14824 and 18557.\n\n### Near-duplicate column reconciliation checks\n\n- **Manual review: near_duplicate_columns__attivazioni__att ivazioni**: Columns attivazioni and att ivazioni agree on 19869 of 19907 comparable non-missing rows (99.81% similarity), with 38 mismatches. Target columns: attivazioni, att ivazioni.\n- **Manual review: near_duplicate_columns__codice_ente__codice_ente**: Columns codice_ente and CODICE ENTE agree on 19499 of 19556 comparable non-missing rows (99.71% similarity), with 57 mismatches. Target columns: codice_ente, CODICE ENTE.\n- **Manual review: near_duplicate_columns__descrizione_ente__3descrizione**: Columns descrizione_ente and 3descrizione agree on 18899 of 19008 comparable non-missing rows (99.43% similarity), with 109 mismatches. Target columns: descrizione_ente, 3descrizione.\n- **Manual review: near_duplicate_columns__provincia_sede__provincia_sede**: Columns provincia_sede and Provincia Sede agree on 19088 of 19195 comparable non-missing rows (99.44% similarity), with 107 mismatches. Target columns: provincia_sede, Provincia Sede.\n\n## Action guidance for reviewers\n\n- First, resolve the **type and format blockers** by inspecting the unchanged problematic values in mese, codice_ente, attivazioni, cessazioni, and att_ivazioni.\n- Next, reconcile **semantic conflicts** between paired columns (codice_ente vs CODICE ENTE, provincia_sede vs Provincia Sede, regione_sede vs regione%sede) to ensure consistent canonicalization.\n- Finally, validate whether each **near-duplicate pair** represents true duplicates or legitimate records that share the same inferred key but differ in other fields."
       }
     ],
     "recommendations": [
-      "Priority 1: Manually review and remediate the remaining format and conversion issues for mese, attivazioni, and cessazioni, starting with the specific unreadable examples noted (including values like 99, -1, 0, 13 for mese and unit-formatted strings for attivazioni and cessazioni).",
-      "Priority 2: Implement a targeted parsing strategy for numeric fields that failed casting (codice_ente, regione_sede, attivazioni, cessazioni, att_ivazioni), including explicit handling rules for ND and localized numeric formats such as comma decimals and unit suffixes, then re-run type validation.",
-      "Priority 3: Reassess cross-column findings by validating the consistency of related fields after the resolved transformations (mese, anno, RATA→rata, aggregation-time→aggregation_time), and confirm that the remaining deferred actions do not reintroduce inconsistencies.",
-      "Priority 4: Address completeness gaps by auditing the 10 columns with missing values, documenting acceptable missingness patterns, and applying controlled imputation or exclusion rules where appropriate.",
-      "Priority 5: For the 36 deferred actions and the 2 failed actions, perform a root-cause analysis to determine whether failures are due to unexpected value formats, schema mismatches, or cleaner limitations, then re-queue only the actions that can be safely automated."
+      "Prioritize manual review and remediation for mese conversion failures by inspecting the specific unconvertible values (including examples such as 99, -1, 0, and 13) and defining the correct business interpretation before reapplying conversion logic.",
+      "Prioritize format standardization for attivazioni and cessazioni, since no cleaner could be generated and format issues remain; define a canonical numeric format and implement a deterministic parsing approach for all known variants.",
+      "Prioritize numeric casting remediation for codice_ente, attivazioni, cessazioni, and att_ivazioni by addressing the unparseable tokens (including examples such as ND and values containing unit text or comma decimals) and then re-running casting with controlled error handling.",
+      "Prioritize resolution of deferred actions by re-evaluating the 36 proposed items for feasibility of safe auto-apply, and for those requiring human judgment, assign owners and target dates to close the remaining schema, completeness, and consistency gaps.",
+      "After remediation, re-run the full validation and verification suite to confirm that cross-column findings remain stable and that duplicate handling continues to prevent reintroduction of exact duplicates."
     ]
   }
 }
